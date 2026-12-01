@@ -69,6 +69,12 @@ def chat(model, messages, max_tokens=2048, temperature=0.0, max_tokens_cap=32768
                     time.sleep(2)
                     continue
                 return "", j.get("usage")
+            if j["choices"][0].get("finish_reason") == "length" and attempt < MAX_RETRIES - 1:
+                # s276 fix: truncated reply (JSON cut mid-stream) previously became an
+                # unparseable cell error; escalate the budget and retry instead.
+                mt = min(mt * 2, max_tokens_cap)
+                time.sleep(2)
+                continue
             return content, j.get("usage")
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, KeyError) as e:
             last = e
@@ -102,6 +108,22 @@ def extract_json(text):
                     except json.JSONDecodeError:
                         break
     raise ValueError("no JSON found in model reply: " + t[:200])
+
+
+def as_dict_list(j, key):
+    """s276 fix: extract a list-of-dicts field from a parsed model reply,
+    tolerating a bare top-level array (model ignored the wrapper object)
+    and non-dict entries. Previously j.get(key) raised AttributeError when
+    the reply was a top-level list (seen deterministically on C cells)."""
+    if isinstance(j, list):
+        raw = j
+    elif isinstance(j, dict):
+        raw = j.get(key, [])
+    else:
+        raw = []
+    if not isinstance(raw, list):
+        raw = []
+    return [x for x in raw if isinstance(x, dict)]
 
 
 def embed(texts):
@@ -169,7 +191,7 @@ def run_pass_a(model, ctrl, vectors, temperature, vector_intro=None):
                           max_tokens=3000, temperature=temperature)
     j = extract_json(content)
     out = []
-    for m in j.get("mappings", []):
+    for m in as_dict_list(j, "mappings"):
         vid = str(m.get("vector_id", "")).upper()
         if vid not in {v["id"] for v in vectors}:
             continue
@@ -240,6 +262,9 @@ def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
         except ValueError:
             results.append({"vector_id": v["id"], "maps": None, "error": "unparseable"})
             continue
+        if not isinstance(j, dict):
+            results.append({"vector_id": v["id"], "maps": None, "error": "malformed"})
+            continue
         if j.get("maps"):
             rec = {"vector_id": v["id"], "maps": True,
                    "mapping_type": j.get("mapping_type", "secondary"),
@@ -274,9 +299,9 @@ def run_pass_c(model, ctrl, vectors, temperature, vector_intro=None):
             '"confidence":0.0,"threat_chain":"..."}]}')
     content, _ = chat(model, [{"role": "system", "content": SYSTEM},
                               {"role": "user", "content": user}],
-                      max_tokens=3500, temperature=temperature)
+                      max_tokens=8192, temperature=temperature)
     j = extract_json(content)
-    proposals = [p for p in j.get("proposals", [])
+    proposals = [p for p in as_dict_list(j, "proposals")
                  if str(p.get("vector_id", "")).upper() in {v["id"] for v in vectors}]
 
     # Step 2: critique against full texts
@@ -304,10 +329,10 @@ def run_pass_c(model, ctrl, vectors, temperature, vector_intro=None):
                  '"omissions":[{"vector_id":"V02","mapping_type":"secondary","reason":"..."}]}')
         content2, _ = chat(model, [{"role": "system", "content": SYSTEM},
                                    {"role": "user", "content": user2}],
-                           max_tokens=3500, temperature=temperature)
+                           max_tokens=6144, temperature=temperature)
         j2 = extract_json(content2)
-        verdicts = j2.get("verdicts", [])
-        omissions = [o for o in j2.get("omissions", [])
+        verdicts = as_dict_list(j2, "verdicts")
+        omissions = [o for o in as_dict_list(j2, "omissions")
                      if str(o.get("vector_id", "")).upper() in by_id]
 
     final = []

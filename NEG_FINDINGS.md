@@ -95,3 +95,36 @@ The ~13% floor is consistent across the two "cannot falsify from the pair"
 tests; the fabricated-threath test shows the two-pass design is the thing
 that stops the worst case (Pass A would have carried 10 absurd mappings
 forward at conf >= 0.84).
+
+## Pass C dry-run observations (s276, 2026-12-01, pre-window)
+Phase 1 dry-run grid (out/MAIN, gpt-oss-120b, temp=0) surfaced two pipeline
+bugs and one C-path behavior property. Bugs fixed in pipeline.py before the
+in-window run (early-Phase-2 qwen grid + Dec 4 in-window grid use the fixed
+code); Pass C has no GT/NEG baseline of its own, so no validated number is
+altered by the fix.
+
+1. Truncation (4 cells: C1/ir-4, C1/sc-12, C2/sc-7.21, C2/sr-9). Pass C step 1
+   budget was 3500 output tokens; on controls where the model proposes ~20+
+   threat chains the reply is cut mid-JSON and extract_json raised ValueError
+   -> cell error. Fix: finish_reason="length" now escalates max_tokens (x2,
+   cap 32768, up to 4 attempts) on any pass, and Pass C budgets raised to
+   8192 (step 1) / 6144 (step 2). Regression-tested: ir-4 now completes
+   (24 proposals, differentiated confidences 0.65-0.85).
+2. Bare top-level array (3 cells: C1/ra-3, C2/ra-3, C2/sr-3.3). The model
+   sometimes replies with a top-level JSON array instead of the wrapper
+   object; j.get(...) raised AttributeError (deterministic at temp=0 for
+   these controls -> they would have failed in-window too). Fix: parsing
+   tolerates a bare array (as_dict_list helper) in passes A/B/C.
+   Regression-tested: ra-3 now completes (38 proposals).
+3. Uniform-confidence acceptance on oversized proposal lists (model
+   behavior, not a code bug). ra-3 C1 with the fix in place: 38 proposals,
+   38/38 critic-accept at a single confidence (0.6) with templated,
+   control-generic reasons. At 24 proposals (ir-4) the critic stays
+   differentiated (conf 0.65-0.85, substantive per-vector reasons). The C
+   path therefore has a leniency cliff above ~24 proposals: acceptances
+   there are weak-signal. Consequence for consensus: ra-3-style vectors
+   appear in the C-only bucket at 0.6; the 2-of-3 consensus rule and the
+   separate A∩C / A∩B / C-only reporting are the guardrails (C-only is
+   presented as the weak-signal bucket, never merged into the strong ones).
+   No prompt change made (protocol kept as written; C is uncapped by design
+   vs Pass A's hard 5+5 cap).
