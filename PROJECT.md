@@ -100,11 +100,15 @@ Model: use the best available LLM API (whatever we have configured in the worksp
 - [x] (s270) standard.sl5.org/threat-model + /security-architecture -> `data/sl5_context.md`
 - [x] (s270, as dependency) NIST SP 800-53 full OSCAL catalog -> `data/NIST_SP-800-53_rev5_catalog.json`
 - [x] (s270) pipeline.py (Pass A/B/C, span-faithfulness auto-check) + metrics.py (coverage/uncovered/agreement/heatmap/summary) -> `out/`
-- [ ] (s270, in progress) Smoke test SMOKE1: 3 controls x 2 models x A/B/C x 1 repeat — DISCARDED, preexisting. (gpt-oss done; qwen running ~1.5-3h)
+- [x] (s270) Smoke test SMOKE1: 3 controls x 2 models x A/B/C x 1 repeat — DISCARDED, preexisting. DONE 12-01 (qwen finished; total 4202.7s)
 - [x] (s270) LLM infra verified: GPUStack endpoint, 2 text models + embedding model; latency measured -> gpt-oss primary / qwen cross-check
 - [x] (s270) fetch_data.py provenance (SHA-256 of all inputs + built corpora)
-- [x] (s270) git repo initialized, PREEXISTING commit f2494f8 (push Dec 4, with GITHUB_PAT)
-- [x] (s270) report_skeleton.md (8 sections + required Limitations/Dual-Use appendix, template rules embedded)
+- [x] (s270+s271) git repo hexwork-agent/apart-sl5-rand CREATED + PUSHED 12-01 (3 commits: PREEXISTING f2494f8, s271 dcd8ea2, s271 62b27f0); GITHUB_PAT in /opt/data/.env
+- [x] (s270+s271) report_skeleton.md — aligned to official template (4-page RECOMMENDED, cap 8; Conclusion/Code-and-Data/LLM-Usage-Statement sections; template PDF saved to data/apart_template.pdf)
 - [x] (s270) related_work_notes.md: Mezzi et al. 2025 (arXiv:2503.23175), STPA-Sec (Young&Leveson 2013), Apollo LoC threat map 2026 + LoC Playbook (arXiv:2511.15846), STRIDE/NIST 800-30, SL5 positioning
-- [ ] JOURNAL + PLAN update (at session end, after SMOKE1 final state)
-- [ ] (Dec 2) Push repo; render heatmap prototype from SMOKE1 (logistics only); verify submission form fields
+- [x] (s271) pipeline v2 from SMOKE1 findings: render OSCAL param markers, verbatim <=15w span rule, vector faithfulness vs name+desc, A-list hard cap 5, critic rebalance (weak-but-plausible accepted), error-cell retry, raw critique retained. Validated by LOGTEST1 (12/12 cells, 0 errors, 244.9s)
+- [x] (s271) render_heatmap.py consensus-threshold BUG FIXED (was all-white body; now correct per-model ceil(pass x repeat/2)) + SMOKE1 prototype rendered & visually verified
+- [x] (s271) --controls subset flag added (for qwen B-10 contested phase)
+- [x] (s271) RUNPLAN.md: capacity-verified weekend grid + resume-safety + submission form fields (verified on live sprint page 12-01)
+- [x] (s271) JOURNAL + PLAN updated (session end)
+- [x] (s271, was "Dec 2") Push repo; render heatmap prototype from SMOKE1 (logistics only); verify submission form fields — ALL DONE 12-01

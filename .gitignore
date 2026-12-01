@@ -9,3 +9,4 @@ __pycache__/
 .env
 s271_gh_repo.py
 s271_template_dump.py
+s271_gh_push.py
