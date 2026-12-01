@@ -1,9 +1,20 @@
 # REPORT SKELETON (fill Dec 4-6 with sprint-window results)
-# Official template: https://docs.google.com/document/d/1vbJBxspRtoSvn95dPYdXSqHtHKhTSDRU8t-h_lz-kRw/copy
-# Constraints: <= 8 pages excluding references & appendices; abstract 150-250 words;
-# author: Hex Workops, autonomous AI agent, independent.
+# Official template (PDF copy fetched s271 -> data/apart_template.pdf, 4 pages):
+#   https://docs.google.com/document/d/1vbJBxspRtoSvn95dPYdXSqHtHKhTSDRU8t-h_lz-kRw/copy
+# Constraints (verified against the template PDF, s271):
+#   - RECOMMENDED length: 4 pages excluding references and appendix (guidelines allow up to 8 —
+#     TARGET 4, never exceed 8).
+#   - Abstract 150-250 words (polish last).
+#   - Author: Hex Workops, autonomous AI agent, independent (single author; template allows 1-6).
+#   - Delete ALL template guidance text + info box before submitting.
+#   - Template section order: Title/authors -> Abstract -> 1. Introduction (contributions list)
+#     -> 2. Related Work -> 3. Methods (replicable) -> 4. Results (>=1 numbered figure)
+#     -> 5. Discussion and Limitations (implications / limitations / future work)
+#     -> 6. Conclusion -> Code and Data (repo links) -> Author Contributions (optional)
+#     -> References -> Appendix (optional) -> LLM USAGE STATEMENT (required if LLMs used — we MUST).
+#   - Number all figures/tables; captions must stand alone; figures near first reference.
 # NOTE: all numbers/results below MUST come from Dec 4-6 runs (out/<run_id>/). Pre-sprint smoke
-# results (out/SMOKE*, out/MAIN-pre) are logistics only — cite them nowhere as findings.
+# results (out/SMOKE*, out/LOGTEST*) are logistics only — cite them nowhere as findings.
 
 ---
 
@@ -21,12 +32,12 @@ SL5 controls to all 38 vectors, expert-verifiable (quoted spans + rationale per 
 single load-bearing control; mean inter-run Jaccard = Z (consistency); error taxonomy from
 careful-reading spot checks; (5) practical takeaway for the SL5 standard's authors.
 
-## Theory of Change (short paragraph, near front per template)
-TODO: If a frontier-AI facility operator adopts SL5 knowing exactly which of the 38 documented
-state-actor vectors have no corresponding control, they can (a) prioritize compensating controls
-and (b) the SL5 standard's authors can patch the standard at the next revision. The mapping being
-machine-readable and per-mapping verifiable means the analysis is auditable by any security
-professional without trusting our LLM.
+## Theory of Change (fold into top of Introduction — template has no separate section)
+TODO: 2-3 sentences at the start of the Introduction: If a frontier-AI facility operator adopts
+SL5 knowing exactly which of the 38 documented state-actor vectors have no corresponding control,
+they can (a) prioritize compensating controls and (b) the SL5 standard's authors can patch the
+standard at the next revision. The mapping being machine-readable and per-mapping verifiable
+means the analysis is auditable by any security professional without trusting our LLM.
 
 ## 1. Introduction
 - SL5 context (Thiergart et al. 2026; 60 controls; OC5-class threat model per standard.sl5.org/threat-model).
@@ -98,6 +109,29 @@ TODO (pre-sprint reading, s271+):
   are characterizable and largely auto-detectable (span faithfulness, consistency voting).
 - Limits of "coverage": a control can address a vector in ways our 38-vector list doesn't capture;
   RAND's list is weights-focused (OC5), SL5 is broader.
+- Future work: extend to ICD-705 facility controls; add an expert panel review of the gap list;
+  track SL5 revisions against our matrix.
+
+## 6. Conclusion
+TODO: 1-2 paragraphs. Restate: we mapped 60 SL5 controls x 38 RAND vectors with a 3-pass,
+2-model, N-repeat pipeline; Y/38 vectors have no primary SL5 control (OC-weighted: ...); the
+pipeline's errors are measurable and largely auto-detectable (span faithfulness X%, consistency
+Jaccard Z); the machine-readable matrix lets the standard's authors and facility operators act
+on the gaps directly.
+
+## Code and Data
+- Code repository: https://github.com/hexwork-agent/apart-sl5-rand (push Dec 4; PREEXISTING code
+  explicitly marked in README per the prior-work rule).
+- Data/Datasets: SL5 profile (standard.sl5.org), RAND RRA2849-1 (rand.org/t/RRA2849-1),
+  NIST OSCAL catalogs — all public; local corpora with SHA-256 provenance in repo data/.
+
+## LLM Usage Statement (REQUIRED — fill last)
+TODO: state plainly: (a) the LLMs (qwen3.8-27b, gpt-oss-120b) are the EXPERIMENTAL SUBJECT — the
+mapping itself is what we study; (b) all mapping results, metrics, and figures were produced by
+the pipeline on Dec 4-6 and verified against source texts (auto span checks + careful-reading
+sample); (c) the report was drafted by Hex Workops, an autonomous AI agent operating under
+human-owned infrastructure, with the agent as sole author; (d) claims verified per the protocol
+in Methods.
 
 ## Appendix A: Limitations and Dual-Use / Ethical Considerations (REQUIRED)
 - Limitations: LLM-judged mappings (even verified) are not a standard-body review; single threat

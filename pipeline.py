@@ -131,7 +131,10 @@ SYSTEM = ("You are a senior AI-security analyst mapping security controls to spe
 def control_text(c):
     parts = [f"Control {c['id']} — {c['name']} (family: {c['family']})", ""]
     parts.append("Requirements text:")
-    parts.append(c["nist_statement"])
+    # render OSCAL parameter markers as [X] — raw '{{ insert: param, X }}' noise
+    # breaks verbatim span quoting and faithfulness matching (s271 smoke finding)
+    stmt = re.sub(r"\{\{\s*insert:\s*param,\s*(\w+)\s*\}\}", r"[\1]", c["nist_statement"])
+    parts.append(stmt)
     if c.get("sl5_guidance"):
         parts.append("")
         parts.append("SL5 supplemental guidance:")
@@ -157,7 +160,8 @@ def run_pass_a(model, ctrl, vectors, temperature):
             "Task: identify every vector this control addresses. Classify each as 'primary' (a "
             "core requirement of the control directly mitigates/detects the vector) or 'secondary' "
             "(the control contributes only indirectly/partially). Use the vector list as given; "
-            "do not invent vectors.\n\n"
+            "do not invent vectors. HARD LIMIT: report at most 5 primary and at most 5 secondary "
+            "mappings — if more seem plausible, keep only the strongest 5 per list.\n\n"
             'Respond with JSON: {"mappings":[{"vector_id":"V01","mapping_type":"primary",'
             '"confidence":0.0,"rationale":"one sentence tying a specific requirement to the vector"}]}')
     content, usage = chat(model, [{"role": "system", "content": SYSTEM},
@@ -178,15 +182,31 @@ def run_pass_a(model, ctrl, vectors, temperature):
 
 
 def norm_ws(s):
-    return re.sub(r"\s+", " ", (s or "").strip()).lower()
+    # PDF-extraction artifacts: line-break hyphenation ("compro- mised") and smart quotes
+    s = re.sub(r"(\w)- (\w)", r"\1\2", (s or "").strip())
+    s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    return re.sub(r"\s+", " ", s).lower()
 
 
 def span_faithful(quote, source):
-    """True if quote is a (whitespace-normalized) literal substring of source."""
+    """True if quote is grounded in source.
+    A quote may contain ellipses ('...' / '…'); in that case every segment between
+    ellipses must appear in source, in order (subsequence of spans)."""
     q, src = norm_ws(quote), norm_ws(source)
     if not q:
         return None  # no quote provided
-    return q in src
+    segments = [s.strip(" ,;:.") for s in re.split(r"\.\.\.|…", q) if s.strip(" ,;:.")]
+    if not segments:
+        return None
+    pos = 0
+    for seg in segments:
+        if len(seg) < 4:  # ignore fragments too short to verify
+            continue
+        i = src.find(seg, pos)
+        if i == -1:
+            return False
+        pos = i + len(seg)
+    return True
 
 
 def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
@@ -200,8 +220,11 @@ def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
                 "Task: decide whether this control addresses this specific attack vector. "
                 "A positive answer requires that a specific requirement of the control would "
                 "prevent, detect, or materially raise the cost of this vector as described. "
-                "If yes, classify 'primary' or 'secondary' as defined before, and quote short exact "
-                "spans (<= 30 words each) from the control text and from the vector text that ground the claim.\n\n"
+                "If yes, classify 'primary' or 'secondary' as defined before, and quote ONE "
+                "CONTIGUOUS verbatim passage of at most 15 words from the control text and one "
+                "from the vector text that ground the claim (no ellipses, no joins, no rewording; "
+                "parameter placeholders like [X] may be quoted as shown). If no contiguous "
+                "passage of 15 words or fewer grounds the mapping, set that span to NO_QUOTE.\n\n"
                 'Respond with JSON: {"maps":true,"mapping_type":"primary",'
                 '"confidence":0.0,"control_span":"...","vector_span":"...",'
                 '"rationale":"2-3 sentences"}')
@@ -221,7 +244,8 @@ def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
                    "vector_span": j.get("vector_span", ""),
                    "rationale": j.get("rationale", ""),
                    "span_faithful": {"control": span_faithful(j.get("control_span"), ctrl_src),
-                                     "vector": span_faithful(j.get("vector_span"), norm_ws(v["description"]))}}
+                                    "vector": span_faithful(j.get("vector_span"),
+                                                            norm_ws(v["name"] + " " + v["description"]))}}
             results.append(rec)
         else:
             results.append({"vector_id": v["id"], "maps": False})
@@ -253,7 +277,7 @@ def run_pass_c(model, ctrl, vectors, temperature):
 
     # Step 2: critique against full texts
     by_id = {v["id"]: v for v in vectors}
-    verdicts, omissions = [], []
+    verdicts, omissions, content2 = [], [], ""
     if proposals:
         detail = "\n\n---\n\n".join(
             vector_full(by_id[str(p["vector_id"]).upper()]) for p in proposals)
@@ -261,9 +285,14 @@ def run_pass_c(model, ctrl, vectors, temperature):
         user2 = (control_text(ctrl) + "\n\n"
                  "Proposed mappings (from a first pass):\n" + plist + "\n\n"
                  "Full texts of the proposed vectors:\n\n" + detail + "\n\n"
-                 "Task: act as a strict critic. For each proposal, verify against the actual texts: "
-                 "would the control's requirements genuinely break the stated threat chain for this "
-                 "vector? 'accept' only if grounded in the text; 'reject' otherwise. Then check "
+                 "Task: act as a careful critic. For each proposal, verify against the actual "
+                 "texts: does the control contain a requirement that plausibly breaks the stated "
+                 "threat chain for this vector? Verdicts: 'accept' if the chain is consistent with "
+                 "the texts (if the mapping is only indirect/partial, still accept but lower the "
+                 "confidence and note it should be secondary); 'reject' ONLY if the chain "
+                 "contradicts the texts, relies on a requirement the control does not contain, or "
+                 "cites content not present in the texts. Do not reject merely because a mapping "
+                 "seems weak — weakness is a confidence adjustment, not a rejection. Then check "
                  "whether any of the OTHER 37 vectors (list below) are clearly covered by this "
                  "control but were omitted.\n\n" + vector_list_brief(vectors) + "\n\n"
                  'Respond with JSON: {"verdicts":[{"vector_id":"V01","verdict":"accept",'
@@ -296,7 +325,10 @@ def run_pass_c(model, ctrl, vectors, temperature):
             "proposed": len(proposals),
             "mappings": final, "rejected_by_critic":
             [str(x.get("vector_id", "")).upper() for x in verdicts
-             if str(x.get("verdict", "")).lower() != "accept"]}
+             if str(x.get("verdict", "")).lower() != "accept"],
+            # raw model outputs kept for the error-taxonomy analysis (s271)
+            "raw_chars": [len(content), len(content2) if proposals else 0],
+            "raw_verdicts": verdicts}
 
 
 def main():
@@ -335,18 +367,28 @@ def main():
         print(f"embedded {len(vectors)} vectors", flush=True)
 
     t0 = time.time()
-    total = done = 0
-    for model in args.models.split(","):
+    done = 0
+    models = args.models.split(",")
+    passes = [p.upper() for p in args.passes.split(",")]
+    total = len(models) * args.repeats * len(passes) * len(controls)
+    for model in models:
         for rep in range(1, args.repeats + 1):
-            for pass_id in [p.upper() for p in args.passes.split(",")]:
+            for pass_id in passes:
                 d = os.path.join(run_dir, model, f"{pass_id}{rep}")
                 os.makedirs(d, exist_ok=True)
                 for ctrl in controls:
-                    total += 1
                     f = os.path.join(d, ctrl["id"] + ".json")
                     if os.path.exists(f):
-                        done += 1
-                        continue
+                        # completed cells are skipped; ERROR cells are retried (s271 fix:
+                        # previously a failed cell was permanently skipped on re-run)
+                        try:
+                            with open(f) as fh:
+                                _prev = json.load(fh)
+                            if "error" not in _prev and _prev.get("mappings") is not None:
+                                done += 1
+                                continue
+                        except Exception:
+                            pass
                     t1 = time.time()
                     try:
                         if pass_id == "A":

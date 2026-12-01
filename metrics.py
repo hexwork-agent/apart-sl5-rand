@@ -26,7 +26,14 @@ OUT = os.path.join(HERE, "out")
 
 def load_run(run_id):
     run_dir = os.path.join(OUT, run_id)
-    man = json.load(open(os.path.join(run_dir, "manifest.json")))
+    man_path = os.path.join(run_dir, "manifest.json")
+    if os.path.exists(man_path):
+        man = json.load(open(man_path))
+    else:  # pipeline still running: derive models from dirs
+        man = {"models": sorted(d for d in os.listdir(run_dir)
+                                if os.path.isdir(os.path.join(run_dir, d))
+                                and d != "metrics"),
+               "note": "manifest not yet written; models derived from dirs"}
     cells = []  # (model, pass, rep, control_id, mappings)
     for model in man["models"]:
         for fn in sorted(os.listdir(os.path.join(run_dir, model))):
@@ -78,26 +85,24 @@ def main():
             if vid in vby:
                 reports[(model, cid, vid)][cell] = m.get("mapping_type", "secondary")
 
-    n_cells = len({f"{p}{r}" for _, p, r, _, _, _ in cells})
-    threshold = math.ceil(n_cells / 2)
+    n_cells_by_model = defaultdict(set)  # model -> set of (pass, rep)
+    for model, pass_id, rep, cid, mappings, err in cells:
+        n_cells_by_model[model].add((pass_id, rep))
+    threshold = {m: (math.ceil(len(cs) / 2) if cs else 1)
+                 for m, cs in n_cells_by_model.items()}
 
-    # consensus matrix
+    # consensus matrix (per model): a mapping is consistent if >= ceil(half) of the
+    # model's own (pass x repeat) cells report it; primary needs that many PRIMARY reports
     primary = defaultdict(set)   # (model, cid) -> vids
     secondary = defaultdict(set)
     for (model, cid, vid), cellmap in reports.items():
+        thr = threshold.get(model, 1)
         n_pri = sum(1 for t in cellmap.values() if t == "primary")
-        n_sec = sum(1 for t in cellmap.values() if t == "secondary")
-        if len(cellmap) >= threshold:
-            if n_pri >= max(2, threshold):
+        if len(cellmap) >= thr:
+            if n_pri >= thr:
                 primary[(model, cid)].add(vid)
             else:
                 secondary[(model, cid)].add(vid)
-    for model in man["models"]:
-        for (m2, cid), vids in secondary.items():
-            if m2 == model:
-                for v in vids:
-                    if v not in primary[(model, cid)]:
-                        pass  # keep primary clean
 
     # coverage
     rows = []
@@ -188,7 +193,9 @@ def main():
 
     # summary
     summary = {"run_id": args.run_id, "smoke": man.get("smoke"),
-               "models": man["models"], "n_cells": n_cells,
+               "models": man["models"],
+               "n_cells": {m: len(cs) for m, cs in n_cells_by_model.items()},
+               "consensus_threshold": {m: threshold[m] for m in threshold},
                "per_model": {}, "elapsed_s": man.get("elapsed_s")}
     for model in man["models"]:
         mrows = [r for r in rows if r["model"] == model]

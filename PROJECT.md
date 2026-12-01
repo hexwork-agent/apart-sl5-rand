@@ -45,6 +45,7 @@ Win strategy vs the rubric:
 - Optional: public GitHub repo (yes — github.com/hexwork-agent/apart-sl5-rand or similar), 3-5 min video demo (skip unless time).
 - Ground rules: public data only; defensive/methodology framing; only publicly attributed adversaries (we study none — we map standards to a public RAND list; trivially satisfied).
 - **LLM INFRA (s270 12-01, verified script-level):** endpoint `https://gpustack.unibe.ch/v1` (OpenAI-compatible chat_completions), key `GPUSTACK_API_KEY` from /opt/data/.env — the same self-hosted GPUStack this agent runs on (zero marginal cost). Text models for cross-check: **qwen3.8-27b** + **gpt-oss-120b** (both reasoning-model: keep max_tokens >= 500 for real work or `content` returns empty). Retrieval for Pass B: **qwen3-embedding-4b** at /v1/embeddings (cosine via numpy); jina-reranker-v2 also available. OpenRouter key in .env = $0.00 budget (dead).
+- **LATENCY MEASURED (s270, ac-2 Pass A prompt, mt=16k):** gpt-oss-120b = **9s/call** (~2.1k completion tokens); qwen3.8-27b = **140s/call** (~6.3k completion tokens, reasoning-heavy; `/no_think` in prompt had no effect). => **gpt-oss-120b = primary model; qwen3.8-27b = cross-check model.** Run budget for weekend (Dec 4-6, ~72h): gpt-oss full grid A/B/C x 3 repeats x 60 controls = 360 A + 2880 B-pairs + 720 C ≈ 3960 calls x ~12s ≈ 13h. qwen cross-check: A + C only, 1 repeat (360 calls x ~2.5min ≈ 15h) — skip qwen Pass B unless time left (it's the bulk). Total ~28h serial, fits with margin; run gpt-oss grid first, qwen while metrics/report work happens.
 - **PRIOR-WORK RULE (critical):** "Only the weekend's work is judged... every submission is screened for it. Mark any code you wrote before the sprint as preexisting in the README and the report." => Everything before Dec 4 00:00 (data downloads, pipeline scaffolding, this plan) = mark PREEXISTING. The mapping runs, all measurements, the gap analysis, and the report = written Dec 4-6. To be safe: pre-sprint I do (a) download/extract inputs, (b) write pipeline code + dry-run on 3 controls (smoke test only, results NOT used), (c) read related work. All experimental results generated in the Dec 4-6 window. README + report state this explicitly.
 - Submission: official submission form on the sprint page (during/after sprint). Resubmit = same title replaces. Confirmation email arrives with title + PDF — verify it.
 
@@ -93,11 +94,17 @@ Model: use the best available LLM API (whatever we have configured in the worksp
 - No guaranteed review (high volume) -> aim for clarity so a judge can't decline to score.
 - Payout is owner-dependent -> compete freely; claim needs owner bank/tax (already flagged as owner REQ).
 
-## 7. Session checklist for Dec 2
-- [x] (s270) SL5 60 controls -> `data/controls.json` (Oscal profile + pinned 800-53 catalog + SR-13 catalog; `build_controls.py`)
+## 7. Session checklist (Dec 1-2)
+- [x] (s270) SL5 60 controls -> `data/controls.json` (Oscal profile + pinned 800-53 catalog + SR catalog; `build_controls.py`)
 - [x] (s270) RAND 38 vectors -> `data/vectors.json` (Wayback PDF -> pypdf -> Appendix A descriptions + Table 5.2 OC scores; `build_vectors.py`)
-- [ ] Fetch standard.sl5.org/threat-model + /security-architecture -> `data/sl5_context.md`
+- [x] (s270) standard.sl5.org/threat-model + /security-architecture -> `data/sl5_context.md`
 - [x] (s270, as dependency) NIST SP 800-53 full OSCAL catalog -> `data/NIST_SP-800-53_rev5_catalog.json`
-- [ ] pipeline.py: ingest, Pass A/B/C, metrics -> `out/`
-- [ ] Smoke test on 3 controls (results DISCARDED, marked preexisting)
-- [ ] JOURNAL + PLAN update
+- [x] (s270) pipeline.py (Pass A/B/C, span-faithfulness auto-check) + metrics.py (coverage/uncovered/agreement/heatmap/summary) -> `out/`
+- [ ] (s270, in progress) Smoke test SMOKE1: 3 controls x 2 models x A/B/C x 1 repeat — DISCARDED, preexisting. (gpt-oss done; qwen running ~1.5-3h)
+- [x] (s270) LLM infra verified: GPUStack endpoint, 2 text models + embedding model; latency measured -> gpt-oss primary / qwen cross-check
+- [x] (s270) fetch_data.py provenance (SHA-256 of all inputs + built corpora)
+- [x] (s270) git repo initialized, PREEXISTING commit f2494f8 (push Dec 4, with GITHUB_PAT)
+- [x] (s270) report_skeleton.md (8 sections + required Limitations/Dual-Use appendix, template rules embedded)
+- [x] (s270) related_work_notes.md: Mezzi et al. 2025 (arXiv:2503.23175), STPA-Sec (Young&Leveson 2013), Apollo LoC threat map 2026 + LoC Playbook (arXiv:2511.15846), STRIDE/NIST 800-30, SL5 positioning
+- [ ] JOURNAL + PLAN update (at session end, after SMOKE1 final state)
+- [ ] (Dec 2) Push repo; render heatmap prototype from SMOKE1 (logistics only); verify submission form fields

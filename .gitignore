@@ -6,3 +6,6 @@ data/RAND_wb.pdf                        # 1.15MB — fetched by fetch_data.py fr
 data/RAND_RRA2849-1.pdf                 # stale 919-byte CloudFront 403 error page, not the report
 __pycache__/
 *.npy
+.env
+s271_gh_repo.py
+s271_template_dump.py
