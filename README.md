@@ -29,6 +29,11 @@ temperature 0. Embeddings: `qwen3-embedding-4b` (2560-d).
 - **Dec 1 (this first commit):** PRE-EXISTING pipeline code, design doc, report plan, and the
   pre-sprint data corpus (already built and hash-pinned before the sprint window). Pre-sprint
   smoke runs are NOT included and are not cited as findings.
+- **Dec 1 (later, still pre-sprint):** full pre-draft of the report sections that do not depend
+  on results (intro, related work, methodology, limitations, LLM usage statement, dual-use
+  appendix); `validity_tool.py` (stratified-sample worksheet + grading summary for the
+  careful-reading audit, tested end-to-end on a logistics run); probe/plot scripts from the
+  SMOKE1/LOGTEST1 validation runs.
 - **Dec 4-6:** the full runs (`out/MAIN/`), metrics, careful-reading validity checks, heatmap,
   and the 4-page report land here as new commits.
 - **Dec 7 11:59Z:** submission deadline (Apart Research Hackathon, Track 2).
@@ -38,10 +43,12 @@ temperature 0. Embeddings: `qwen3-embedding-4b` (2560-d).
 ```
 pipeline.py          3-pass LLM mapping pipeline (A/B/C, repeats, resume-safe)
 metrics.py           consensus, Jaccard consistency, span faithfulness, OC-weighted gaps
+validity_tool.py     stratified-sample worksheet + grading summary (careful-reading audit)
 PROJECT.md           full design doc (problem, method, validity protocol, risks)
-report_skeleton.md   report structure aligned to the official Apart template
+report_skeleton.md   report structure aligned to the official Apart template (sections 1-4, 7,
+                     Code/Data, LLM Usage, Appendix A pre-drafted; results sections await runs)
 data/                pre-sprint corpus (SHA-256 provenance in README of data/)
-  controls.json      60 SL5 controls (Oscal profile v0.1.3 + SP 800-53 + SR-13)
+  controls.json      60 SL5 controls (Oscal profile v0.1.3 + SP 800-53 rev5 + SP 800-161r1 SR catalog)
   vectors.json       38 RAND RRA2849-1 vectors + OC1-OC5 scores
   rand_fulltext.txt  RAND report full text (public source)
   sl5-profile.json   SL5 Oscal profile v0.1.3 (public source)
