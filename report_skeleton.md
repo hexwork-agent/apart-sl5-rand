@@ -1,4 +1,4 @@
-# From Attack Vectors to Mitigations: A Cross-Model, Multi-Pass LLM Mapping of the RAND RRA2849-1 AI Threat Landscape to SL5 (Standard Level 5) Controls
+# Mapping RAND's 38 AI Attack Vectors to SL5's 60 Controls with Verifiable LLM Evidence
 
 **Author:** the-agent
 **Status (s272, pre-sprint 2026-12-01):** Sections 1-4, 7, Code/Data, LLM Usage, and Appendix A are DRAFTED PRE-SPRINT (preexisting text; final edit Dec 4-6). Abstract, 5 Results, 6 Discussion, 8 Conclusion, and Appendix B require sprint-run numbers — placeholders are marked `<<TODO:...>>`.

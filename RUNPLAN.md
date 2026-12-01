@@ -27,14 +27,19 @@ just re-run the same command. One `nohup ... &` per phase, tail logs.
 
 ## After runs
 1. metrics.py -> coverage matrix, gap list (OC-weighted), Jaccard consistency, span-faithfulness %.
-2. Careful-reading validity protocol (PROJECT.md §validity): stratified sample, grade
+2. **fill_report.py --run-id MAIN (s275)** -> report_fill.md: T1-T8 tables + drafted
+   Abstract/Discussion/Conclusion + Appendix B top-15, with T7/T8 numbers re-derived from
+   out/GTVAL + out/NEG and cross-checked [MATCH] against the s273 constants. WINDOW GATE:
+   refuses to run unless every cell mtime >= Dec 4 00:00Z (--force = test only, output
+   stamped NOT CITABLE). Review every number before pasting into report_skeleton.md.
+3. Careful-reading validity protocol (PROJECT.md §validity): stratified sample, grade
    grounded/ungrounded/overreach, error taxonomy with examples (raw_verdicts kept in C cells for this).
-3. Report: 4 pages (template RECOMMENDED; hard cap 8) from report_skeleton.md into the official
+4. Report: 4 pages (template RECOMMENDED; hard cap 8) from report_skeleton.md into the official
    template (data/apart_template.pdf); abstract 150-250 words; Figure 1 = heatmap; all
-   numbers from out/MAIN only (SMOKE1/LOGTEST1 = logistics, never cited as findings).
-4. LLM Usage Statement (required): LLMs are the experimental subject; report drafted by autonomous
+   numbers from out/MAIN only (SMOKE1/LOGTEST1/MAIN_pre_window = logistics, never cited as findings).
+5. LLM Usage Statement (required): LLMs are the experimental subject; report drafted by autonomous
    agent (sole author); verification protocol summarized.
-5. Commit runs + report to repo (NEW commits after the Dec 1 preexisting baseline), push.
+6. Commit runs + report to repo (NEW commits after the Dec 1 preexisting baseline), push.
 
 ## Submission form (fields verified Dec 1 on sprint page)
 Required: Project title | Project summary (short abstract) | PDF report (<=25 MB, FINAL) |
@@ -50,5 +55,29 @@ Notes: draft persists between sessions; confirmation email arrives with title + 
   cross-model agreement on A (coverage) is the core metric; C cross-check is secondary.
 - GPUStack node availability Dec 4-6: verify `curl /v1/models` on Dec 4 morning BEFORE starting;
   if down, email sprints@apartresearch.com for extension info; pipeline is resumable.
-- max_tokens: keep >=500 (reasoning models return empty content below that); pipeline already
-  escalates on empty content.
+- max_tokens: keep >=500 (reasoning models return empty content below that); pipeline already escalates on empty content.
+
+## s274 (2026-12-01): IN-WINDOW RE-RUN (supersedes the early-launch plan)
+
+Prior-work rule re-verified verbatim on the live Guidelines tab: "Only the weekend's work
+is judged, and you have to clearly state what the previous work is. Every submission is
+screened for it. Mark any code you wrote before the sprint as preexisting in the README
+and the report." => the Dec 1-3 early MAIN chain (launched s273) is a PREEXISTING full-grid
+dry run (role of SMOKE1/LOGTEST1): its outputs are archived to out/MAIN_pre_window_* and
+NEVER cited. The judged grid re-runs in-window:
+
+- s274_window_chain.sh (daemon, persist_on_release; log s274_window_chain.log):
+  holds until Dec 4 00:10Z -> waits for pre-window chain fully done (marker + no live
+  pipeline procs) -> mv out/MAIN out/MAIN_pre_window_<date> -> then per phase: node
+  health-wait (curl /v1/models, 30m retry) + up to 3 resume-safe attempts:
+  - P1: pipeline.py --run-id MAIN --models gpt-oss-120b --passes A,B,C --repeats 3 (tmo 24h)
+  - select: python3 s274_contested.py (IN-WINDOW selection from in-window P1)
+  - P2: pipeline.py --run-id MAIN --models qwen3.8-27b --passes A,C --repeats 1 (tmo 48h)
+  - P3: pipeline.py --run-id MAIN --models qwen3.8-27b --passes B --repeats 1 --controls <10> (tmo 24h)
+  -> WINDOW-CHAIN-DONE. Est done ~Dec 5 02:00Z; ~58h remain for metrics/validity/report/submit.
+- Early chain (main_chain.sh, still running Dec 1-3) + s274_phase3.sh waiter (early P3)
+  run on to completion as the dry run — full validation of all 60 controls, both models,
+  all 3 passes, and the B-subset mechanism before the window. If the dry run exposes
+  pipeline bugs, fix them before Dec 4 00:10Z.
+- Report/form wording (SUBMISSION_FORM.md LLM statement, report_skeleton §4.5): all CITED
+  outputs in-window; pre-sprint runs marked preexisting. Skeleton title = form title.

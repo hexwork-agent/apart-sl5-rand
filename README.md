@@ -34,6 +34,10 @@ temperature 0. Embeddings: `qwen3-embedding-4b` (2560-d).
   appendix); `validity_tool.py` (stratified-sample worksheet + grading summary for the
   careful-reading audit, tested end-to-end on a logistics run); probe/plot scripts from the
   SMOKE1/LOGTEST1 validation runs.
+- **Dec 1 (later, still pre-sprint):** `fill_report.py` — report auto-filler (assembles T1-T8
+  tables + drafted narrative from out/MAIN + metrics, re-derives T7/T8 validation numbers and
+  cross-checks them; window-gated so it refuses pre-window data). PRE-EXISTING; it only
+  assembles, it runs no model.
 - **Dec 4-6:** the full runs (`out/MAIN/`), metrics, careful-reading validity checks, heatmap,
   and the 4-page report land here as new commits.
 - **Dec 7 11:59Z:** submission deadline (Apart Research Hackathon, Track 2).
@@ -43,6 +47,7 @@ temperature 0. Embeddings: `qwen3-embedding-4b` (2560-d).
 ```
 pipeline.py          3-pass LLM mapping pipeline (A/B/C, repeats, resume-safe)
 metrics.py           consensus, Jaccard consistency, span faithfulness, OC-weighted gaps
+fill_report.py       report auto-filler: T1-T8 tables + drafted narrative from out/MAIN (preexisting)
 validity_tool.py     stratified-sample worksheet + grading summary (careful-reading audit)
 PROJECT.md           full design doc (problem, method, validity protocol, risks)
 report_skeleton.md   report structure aligned to the official Apart template (sections 1-4, 7,
