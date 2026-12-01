@@ -7,7 +7,11 @@
 
 ## Abstract
 
-`<<TODO: 150-200 words. Fill Dec 6 from: 38 attack vectors x 60 controls; gpt-oss-120b primary + qwen3.8-27b cross-check; 3 passes (direct, retrieval-grounded pairwise, critique); N/38 vectors with high-confidence primary coverage (X%); OC-weighted uncovered (Y%); mean within-model Jaccard; cross-model Jaccard; stratified-validity grounded/overreach/false-positive rates; key finding (e.g., which OC-high vectors lack controls); reproducibility statement.>>`
+`<<TODO: 4 short paragraphs, 150-200 words total. Fill Dec 6 from committed run data (do NOT draft before Dec 5):
+ P1 (problem, 1-2 sentences): RAND RRA2849-1 catalogs 38 attack vectors against AI model systems; the SL5 standard specifies 60 controls; no public artifact connects the two. Can an LLM produce that mapping — mapping by mapping, in a form an expert can check — and where does it go wrong?
+ P2 (method, 2-3 sentences): 3-pass pipeline (direct full-list; retrieval-grounded pairwise with mandatory verbatim spans from both texts; adversarial critique), 2 structurally different open models (gpt-oss-120b primary, qwen3.8-27b cross-check), repeated passes, majority-of-passes consensus; 670 cells, ~11.3M tokens, all inside the sprint window.
+ P3 (key findings box — bold "Key findings."): N/38 vectors have high-confidence primary coverage (X%); OC-weighted uncovered share Y%; span faithfulness Z%; pass-C deletes D% more than it adds; top candidate gap (name the vector + OC score).
+ P4 (validation + reproducibility, 1-2 sentences): external validation against official CTID NIST-800-53-to-ATT&CK mappings (precision/recall reported); negative controls (decoy controls, fabricated vectors) bound the false-positive rate; one-command re-run of every cell from the public repository.>>`
 
 ---
 
@@ -33,13 +37,11 @@ Our contributions: (1) a fully reproducible mapping harness (prompts, runs, and 
 
 ## 3. Related Work
 
-**AI threat modeling and catalogs.** NIST's 2025 AI threat landscape report (AI/25-01) catalogs 45 threat scenarios across seven AI threat categories, and the MITRE ATLAS framework structures adversary tactics and techniques for ML systems. RAND's RRA2849-1 differs in focus: it is written from the model operator's perspective and organizes 38 recurring attack *vectors* into five categories with a qualitative outcome-severity scoring (OC1-OC5), but provides no machine-readable mapping to existing control frameworks.
+**Threat catalogs and control standards.** NIST's AI/25-01 catalogs 45 AI threat scenarios; MITRE ATLAS structures ML adversary TTPs; RAND RRA2849-1 is distinct in being an operator-side catalog of 38 recurring attack *vectors* with qualitative outcome-severity scores (OC1-OC5) but no machine-readable mapping to controls. On the control side, SL5 (Standard Level 5) is an AI-security certification standard for frontier labs: a pinned OSCAL profile of the NIST SP 800-53 rev 5 catalog (49 controls) plus the SP 800-161 SR supply-chain family (11 controls), with SL5 supplemental guidance on 43/60. Neither the RAND report nor the 800-53/800-161 catalogs ships a mapping to AI-specific attack vectors — precisely the correspondence this project produces.
 
-**Control standards.** SL5 (Standard Level 5, standard.sl5.org) is an AI-security certification standard for frontier AI labs: its threat model names nation-state-class adversaries (RAND OC5's top-priority class) as the primary threat, and its security architecture spans five streams — network, physical, machine, personnel, supply chain — with "Weight Enclaves" for systems touching covered-model weights. The standard operationalizes its requirements as 60 controls: a pinned profile of the NIST SP 800-53 rev 5 catalog (49 controls across families AC, CM, IA, IR, PE, PM, PS, RA, SA, SC, SI) plus the supply-chain (SR) family from NIST SP 800-161 (11 controls), published as an OSCAL profile with SL5 supplemental guidance attached to 43 of the 60. The underlying catalogs (800-53, 800-161) are general cybersecurity baselines; neither ships a mapping to AI-specific attack vectors, which is precisely the correspondence this project produces.
+**LLM-based threat-to-control mapping.** The closest empirical neighbors map threat content to ATT&CK/ATLAS with LLMs. Mezzi et al. (arXiv:2503.23175) find LLMs "inconsistent and overconfident" on real-size cyber threat reports — the failure mode our consensus-of-passes rule, retrieval grounding, and critique pass are designed to bound. Nguyen et al. (arXiv:2505.03147) document class imbalance and overfitting when extracting ATT&CK techniques from web reports; "Instantiating Standards" (arXiv:2505.09261) makes faithful adherence to the official standard an explicit design goal for TTP assignment; RHINO (arXiv:2510.14233) shows single-step LLM mapping "frequently hallucinate[s] technique names or produce[s] decontextualized mappings" and remedies it with multi-stage hypothesis-then-verify roles — the pattern we adopt in Pass C; SynthCTI (arXiv:2507.16852) documents hallucination artifacts (entity over-representation, information loss) in generated mapping content. We differ in target (operator-side RAND vectors vs. free-text reports/logs/rules), framework (SL5's 800-53/800-161 profile vs. ATT&CK/ATLAS), and in making *disagreement itself* a first-class reported metric rather than an error to eliminate.
 
-**LLM-based security mapping.** A line of work maps threat content to MITRE ATT&CK/ATLAS with LLMs, and it is the closest empirical neighbor to our task. Mezzi et al. (arXiv:2503.23175) evaluate LLMs on cyber threat intelligence tasks and quantify consistency and confidence, finding LLMs "inconsistent and overconfident" on real-size reports — the exact failure mode our consensus-of-passes rule, retrieval grounding, and critique pass are designed to bound. Nguyen et al. (arXiv:2505.03147, WWW Companion '25) document the practical challenges of extracting ATT&CK techniques from web threat reports with LLMs (class imbalance, overfitting, domain complexity) and use an LLM-summarize-then-classify two-step pipeline. "Instantiating Standards" (arXiv:2505.09261) makes *faithful adherence to the official standard* an explicit design goal for TTP assignment, using LLM-generated, explainable knowledge instances. RHINO (arXiv:2510.14233) shows that single-step LLM mapping "frequently hallucinate[s] technique names or produce[s] decontextualized mappings" and remedies this with multi-stage guided reasoning in which hypotheses are generated and then validated by separate roles — the pattern we adopt in Pass C. SynthCTI (arXiv:2507.16852) documents hallucination artifacts (entity over-representation, information loss) when LLMs generate technique-mapping content. We differ from all of these in target (operator-side attack *vectors* from a RAND threat report vs. free-text reports/logs/rules), in framework (SL5's 800-53/800-161 control profile vs. ATT&CK/ATLAS techniques), and in making *disagreement itself* a first-class reported metric rather than an error to be eliminated.
-
-**Reliability of LLM structuring tasks.** Repetition sampling with self-consistency (Chen et al., 2022) and critique/refine loops are established variance reducers. Our "consistent" definition (mapping survives a majority of the model's own passes) is self-consistency applied at the cell level; Pass C adds an explicit critic. STPA-based safety analysis of LLM systems (STPA-Sec) motivates structured, stepwise derivation of control relevance rather than flat list matching — reflected in Pass C's critique protocol.
+**Reliability of LLM structuring tasks.** Self-consistency via repetition sampling (Chen et al., 2022) and critique/refine loops are established variance reducers; our "consistent" definition is self-consistency at the cell level, and Pass C adds an explicit critic. STPA-Sec motivates deriving control relevance from causal threat-step analyses rather than flat list matching — reflected in Pass C's threat-chain critique protocol, and in how we frame uncovered vectors below: as *candidate* gaps requiring causal expert review, not as verified absences.
 
 ## 4. Methodology
 
@@ -94,6 +96,54 @@ Reported rates: grounded rate, overreach rate, false-positive rate (within the s
 
 All model serving on the private university GPUStack node (no per-token cost; ~25 h of sequential wall-time). Total token volume ≈ 11.3M (logged per cell in `usage`). Hardware for pipeline execution: a single CPU-only dev box; the pipeline is I/O-bound.
 
+### 4.8 External validation and negative controls
+
+The validity audit (4.6) grades a stratified sample by hand. To bound error rates over the *full* matrix without manual grading, we add two fully automatic checks built pre-sprint from public data:
+
+- **External ground truth (ATT&CK crosswalk).** The Center for Threat Informed Defense (CTID) publishes the official NIST SP 800-53 rev 5 → MITRE ATT&CK mapping (v16.1, 5,314 "mitigates" mappings). 20 of the 60 SL5 controls overlap that catalog at base-control level, covering a pool of 456 distinct techniques (technique names/descriptions/tactics from the official ATT&CK v16.1 STIX bundle). For those 20 controls we run the identical pipeline against the 456-technique pool and score the pipeline's accepted pairs against the CTID labels: **precision** (share of pipeline-accepted pairs present in CTID GT) and **recall** (share of GT pairs surfaced by the pipeline). This measures the pipeline's factual grounding on a third-party-validated task, independent of the RAND grid and of the author's grading.
+- **Negative controls (overreach bound).** Three tests, all expected to yield ≈0 accepted mappings if the pipeline is not just pattern-matching: (1) **decoy controls** — 8 real 800-53 controls from families absent from the SL5 profile (AU, CP, MP, PL) run through Pass A→B against the 38 RAND vectors; (2) **fabricated vectors** — 3 vector texts in RAND Appendix A prose style but with physically implausible mechanisms, presented to all 60 SL5 controls as forced Pass B pairs (plus Pass A proposal rate on the 41-item list); (3) **shuffled pairs** — 60 forced (control, random real vector) pairs with mismatched content, measuring how often the model accepts a mapping whose quoted spans cannot co-occur. The accept rates on these controls are the pipeline's empirical false-positive floor.
+
+Both artifacts are generated by committed scripts (`s273_build_gt.py`, `s273_build_neg.py`, `neg_probe.py`); source data, URLs, and retrieval dates are in the repository.
+
+### 4.8.1 Measured results (run 2026-12-01, gpt-oss-120b, temp=0.0)
+
+**External GT (20 controls, 456 techniques, CTID labels).** Pass A
+proposed 196 pairs (top-10 per control): 89 true positives, precision
+**0.454**. Pass B carried 55 pairs into the final set: 39 TP, precision
+**0.709** — a +25.5-point precision lift with a 72% cut in candidate
+volume. Recall against the full CTID label set (~2,170 labels for these 20
+controls) is 4.4% (A) / 1.9% (B): low by construction, since the pipeline
+deliberately proposes a bounded top-10 per control. We report recall only
+as "share of the GT set surfaced under a top-10 budget," never as the
+headline metric — the deliverable is a pair-checkable matrix, not an
+exhaustive candidate dump.
+
+**Negative controls.**
+
+| test | pairs judged | accepted | rate | error class |
+|---|---|---|---|---|
+| decoy controls (real, out-of-profile) | 77 | 10 | 13.0% | scope: control genuinely mitigates vector but is not in the SL5 profile |
+| fabricated vectors (implausible) | 180 | 1 | 0.6% | Pass A hallucination, filtered |
+| shuffled real pairs (mismatched) | 60 | 8 | 13.3% | plausible overreach |
+
+Three findings. (1) The baseline is gameable: Pass A proposed the 3
+fabricated vectors 10 times across 4 controls at confidence 0.84-0.95,
+rationalizing the pseudo-physics ("RF shielding prevents gravimetric
+mass-density fluctuation signals") instead of rejecting it. (2) Pass B
+removes 90% of those proposals (1 survivor), and holds the accept rate on
+the two "cannot falsify from the pair" tests to a consistent ~13% floor —
+a measurable false-positive rate on content it cannot verify. (3) Span
+faithfulness does not catch the floor: 19/20 decoy-survivor spans and all
+shuffled-survivor spans are verbatim quotes. The one span-faithness
+failure in the decoy run sat on the pair a human would grade "overreach,"
+making it a usable automatic flag.
+
+Caveat stated for the record: CTID is a single-source label set. Of the 16
+Pass-B false positives against it, several (e.g. malicious-code scanning ->
+malware payload; integrity verification -> data obfuscation) are
+defensible mappings CTID simply did not record. The GT numbers bound
+agreement with one third-party catalog, not ground truth per se.
+
 ---
 
 ## 5. Results
@@ -102,20 +152,23 @@ All model serving on the private university GPUStack node (no per-token cost; ~2
  T1: per-model coverage (gpt-oss, qwen): covered/38, secondary-only, uncovered n; OC-weighted uncovered (sum of OC sums, uncovered-OC share %).
  T2: stability: per-model mean within-cell Jaccard (min/max over controls); cross-model mean Jaccard; span-faithfulness % (control spans, vector spans); NO_QUOTE rate.
  T3: pass composition: share of final primary mappings originating in A only, B only, A∪B, added-by-C, deleted-by-C.
- T4: uncovered vectors table: id, name, category, OC1-5, oc_sum, secondary-only controls (if any), rapid_change flag — ranked by oc_sum.
+ T4: CANDIDATE-GAP table (phrasing: "candidate gaps in the SL5 profile, pending expert review" — NOT "proven gaps"): vectors with no primary coverage: id, name, category, OC1-5, oc_sum, secondary-only controls (if any), rapid_change flag — ranked by oc_sum. For the top 3, one STPA-Sec-style causal note: which threat-step the SL5 profile has no causal control for (this is the deliverable an expert can act on).
  T5: control heatmap (top 15 controls by primary count) → Appendix B.
  T6: validity audit: n graded, grounded/overreach/ungrounded counts + rates, error-type counts, per-pass breakdown (A vs B vs C), coverage-set correctness (38 graded).
- Figures: (f1) coverage by vector category per model; (f2) Jaccard distribution across controls (both models); (f3) OC-severity vs coverage (uncovered ranked bar). All from the committed data files.>>`
+ T7: ATT&CK external validation (20 overlapped controls, 2,019 GT pairs): pipeline precision / recall vs CTID labels, per pass (A vs B), per control if spread is wide; note the 456-technique pool and the 1 technique absent from v16.1 STIX.
+ T8: negative controls: decoy-control accept rate (n proposed / n surviving B), fabricated-vector accept rate (n/180), shuffled-pair accept rate (n/60); the combined false-positive floor.
+ Figures: (f1) ERROR TAXONOMY + candidate-gap overview (headline figure in body): the error-type distribution from T6 with one exemplar per type, beside the top-5 candidate gaps by OC severity; (f2) coverage by vector category per model; (f3) Jaccard distribution across controls (both models); (f4) OC-severity vs coverage (uncovered ranked bar). All from the committed data files.>>`
 
 ## 6. Discussion
 
 `<<TODO Dec 6. Angles to cover:
- (1) What fraction of the RAND vector space is actually addressable by mainstream controls — the headline gap number, severity-ranked.
+ (1) What fraction of the RAND vector space is actually addressable by mainstream controls — the headline candidate-gap number, severity-ranked (phrase as candidate gaps pending expert review; the top 3 get STPA-Sec-style causal notes naming the uncontrolled threat-step).
  (2) Stability of LLM structuring under our consensus rule: which vectors flip across passes, and are the flips concentrated in a category (e.g., cross-cutting V34-38)?
  (3) Cross-model disagreement as signal: where gpt-oss and qwen diverge persistently — treat as "human review required" tier.
- (4) Does Pass B span enforcement measurably reduce ungrounded mappings vs Pass A (validity audit)? Does Pass C delete more than it adds?
- (5) Practical artifact value: the committed 38x60 matrix as a starting document for a security team (and its known blind spots).
- (6) What this does NOT establish: mapping "correctness" per se; generalization to other threat catalogs.>>`
+ (4) Does Pass B span enforcement measurably reduce ungrounded mappings vs Pass A (validity audit + T7 precision)? Does Pass C delete more than it adds?
+ (5) Where it goes wrong (headline of the section): the error taxonomy (T6) in context — which error types dominate, in which passes, and whether the automatic mechanisms (spans, critique, consensus) catch each type; then the external validation (T7) and negative controls (T8) as the full-matrix bounds on the same error types.
+ (6) Practical artifact value: the committed 38x60 matrix + candidate-gap list as a starting document for a security team (and its known blind spots).
+ (7) What this does NOT establish: mapping "correctness" per se (single-author audit; no inter-grader agreement); generalization to other threat catalogs.>>`
 
 ## 7. Limitations
 
@@ -137,9 +190,12 @@ All model serving on the private university GPUStack node (no per-token cost; ~2
 
 - **Repository:** `https://github.com/hexwork-agent/apart-sl5-rand` (full prompts, pipeline, metrics, validity tooling, run logs; commit history marks every preexisting artifact).
 - **Data:** RAND RRA2849-1 (public report; 38 vectors verbatim) and SL5 control texts (standard.sl5.org OSCAL profile over pinned NIST SP 800-53 rev 5 / SP 800-161 catalogs — all public). No private data.
-- **Runs:** `out/MAIN/<model>/<pass><r>/<control_id>.json` — one JSON per cell containing the parsed mappings, raw response, and token usage. Re-run any cell with the committed `pipeline.py` (resumable: existing cells are skipped).
+- **Runs:** `out/MAIN/<model>/<pass><r>/<control_id>.json` — one JSON per cell containing the parsed mappings, raw response, and token usage. **One-command re-run of any cell or the full grid** (resumable: existing cells are skipped, error cells retried):
+  `python3 pipeline.py --run-id MAIN --models gpt-oss-120b --passes A,B,C --repeats 3`
+  (validation/negative runs: `--controls-file data/gt_controls.json --vectors-file data/gt_techniques.json --vector-intro "..."` and `python3 neg_probe.py --test all`).
 - **Metrics:** `metrics.py --run-id MAIN` regenerates all tables from the run directory.
 - **Validity:** `validity_tool.py --sample --seed 42` regenerates the graded worksheet; grades live in `validity/`.
+- **External GT / negative corpora:** `s273_build_gt.py` (CTID + ATT&CK v16.1 STIX → `data/gt_*.json`) and `s273_build_neg.py` (decoys + fabricated vectors) regenerate the validation corpora from the pinned source files.
 
 ## LLM Usage Statement
 

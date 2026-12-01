@@ -1,0 +1,270 @@
+[
+ {
+  "id": "ac-2",
+  "family": "AC",
+  "name": "Account Management",
+  "nist_statement": "Define and document the types of accounts allowed and specifically prohibited for use within the system; Assign account managers; Require {{ insert: param, ac-02_odp.01 }} for group and role membership; Specify: Authorized users of the system; Group and role membership; and Access authorizations (i.e., privileges) and {{ insert: param, ac-02_odp.02 }} for each account; Require approvals by {{ insert: param, ac-02_odp.03 }} for requests to create accounts; Create, enable, modify, disable, and remove accounts in accordance with {{ insert: param, ac-02_odp.04 }}; Monitor the use of accounts; Notify account managers and {{ insert: param, ac-02_odp.05 }} within: {{ insert: param, ac-02_odp.06 }} when accounts are no longer required; {{ insert: param, ac-02_odp.07 }} when users are terminated or transferred; and {{ insert: param, ac-02_odp.08 }} when system usage or need-to-know changes for an individual; Authorize access to the system based on: A valid access authorization; Intended system usage; and {{ insert: param, ac-02_odp.09 }}; Review accounts for compliance with account management requirements {{ insert: param, ac-02_odp.10 }}; Establish and implement a process for changing shared or group account authenticators (if deployed) when individuals are removed from the group; and Align account management processes with personnel termination and transfer processes.",
+  "parameters": {
+   "ac-02_odp.01": [],
+   "ac-02_odp.02": [],
+   "ac-02_odp.03": [],
+   "ac-02_odp.04": [],
+   "ac-02_odp.05": [],
+   "ac-02_odp.06": [],
+   "ac-02_odp.07": [],
+   "ac-02_odp.08": [],
+   "ac-02_odp.09": [],
+   "ac-02_odp.10": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "ac-3",
+  "family": "AC",
+  "name": "Access Enforcement",
+  "nist_statement": "Enforce approved authorizations for logical access to information and system resources in accordance with applicable access control policies.",
+  "parameters": {},
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "ac-4",
+  "family": "AC",
+  "name": "Information Flow Enforcement",
+  "nist_statement": "Enforce approved authorizations for controlling the flow of information within the system and between connected systems based on {{ insert: param, ac-04_odp }}.",
+  "parameters": {
+   "ac-04_odp": [
+    "All external data must be isolated in staging area; transfer to internal systems permitted only for data that completes screening successfully; data that fails screening must be quarantined and prevented from transfer"
+   ]
+  },
+  "sl5_guidance": "External data may contain adversarial content including backdoor attacks in training data, jailbreak attempts in inference inputs, and malicious patterns in code (including inputs designed to compromise LLM-based code review or hardening systems). As models handle critical security engineering tasks and sensitive AI research, successful attacks could lead to sabotaged research, exfiltration of covered models, or compromised security outputs. Correlated supply chain attacks targeting both software and AI training data could amplify impact.\n\nThe organization enforces mandatory staging isolation: all external data is received into staging areas physically separated from internal systems. Transfer mechanisms enforce screening requirements, preventing bypass of the isolation boundary. Data remains isolated until automated screening validates it. This architecture prevents unscreened or malicious data from reaching internal systems.",
+  "has_alters": true
+ },
+ {
+  "id": "cm-7",
+  "family": "CM",
+  "name": "Least Functionality",
+  "nist_statement": "Configure the system to provide only {{ insert: param, cm-07_odp.01 }} ; and Prohibit or restrict the use of the following functions, ports, protocols, software, and/or services: {{ insert: param, cm-7_prm_2 }}.",
+  "parameters": {
+   "cm-7_prm_2": [],
+   "cm-07_odp.01": [],
+   "cm-07_odp.02": [],
+   "cm-07_odp.03": [],
+   "cm-07_odp.04": [],
+   "cm-07_odp.05": [],
+   "cm-07_odp.06": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "ia-3",
+  "family": "IA",
+  "name": "Device Identification and Authentication",
+  "nist_statement": "Uniquely identify and authenticate {{ insert: param, ia-03_odp.01 }} before establishing a {{ insert: param, ia-03_odp.02 }} connection.",
+  "parameters": {
+   "ia-03_odp.01": [
+    "AI accelerators within Weight Enclaves"
+   ],
+   "ia-03_odp.02": [
+    "Local; remote; network connection"
+   ]
+  },
+  "sl5_guidance": "AI accelerators authenticate using cryptographic mechanisms anchored in a hardware root of trust. For distributed operation, accelerators authenticate each other before exchanging data, without host-mediated trust.\n\nAccelerators support remote attestation: cryptographically proving their identity and configuration state to remote parties. Attestation enables data providers to verify they are communicating with a legitimate accelerator running authorized firmware before sending sensitive data. Boot measurements collected during secure boot are signed using hardware-protected keys, creating a cryptographic proof that can be verified without trusting the host.",
+  "has_alters": true
+ },
+ {
+  "id": "sa-4",
+  "family": "SA",
+  "name": "Acquisition Process",
+  "nist_statement": "Include the following requirements, descriptions, and criteria, explicitly or by reference, using {{ insert: param, sa-04_odp.01 }} in the acquisition contract for the system, system component, or system service: Security and privacy functional requirements; Strength of mechanism requirements; Security and privacy assurance requirements; Controls needed to satisfy the security and privacy requirements. Security and privacy documentation requirements; Requirements for protecting security and privacy documentation; Description of the system development environment and environment in which the system is intended to operate; Allocation of responsibility or identification of parties responsible for information security, privacy, and supply chain risk management; and Acceptance criteria.",
+  "parameters": {
+   "sa-04_odp.01": [],
+   "sa-04_odp.02": []
+  },
+  "sl5_guidance": "AI Accelerator Security Features: Acquisition contracts for AI accelerators specify hardware security features as functional requirements: integrated root-of-trust with hardware-provisioned identity (SC-28(3)), device-controlled memory isolation (SC-49), interconnect encryption (SC-8(1)), execution integrity verification (SI-7(9), SI-7(10), SI-7(15)), attestation capability (IA-3), and tamper protection (SR-9, SR-9(1)).\n\nThese features require advance engagement with chip providers\u2014security features must be designed into silicon before tapeout. Organizations communicate requirements during architecture and design phases, not after chips are available, and include provisions for pre-acceptance assessment (SR-5(2)).\n\nShielded Rack Enclosures: Nation-state adversaries can extract sensitive information from electromagnetic emissions. Advanced AI models could potentially modulate EM emissions for covert communication. Facility-level shielding (per Section 2) protects the perimeter; shielded rack enclosures provide defense in depth or internal compartmentalization.\n\nShielded rack enclosures meeting the NSA 94-106 Figure 1 attenuation requirements at each of its test frequencies (1 kHz through 10 GHz) [10], or an equivalent verified design, are required for systems within Weight Enclaves processing covered models. Organizations may deploy shielded racks for other systems based on threat modeling.",
+  "has_alters": true
+ },
+ {
+  "id": "sa-11",
+  "family": "SA",
+  "name": "Developer Testing and Evaluation",
+  "nist_statement": "Require the developer of the system, system component, or system service, at all post-design stages of the system development life cycle, to: Develop and implement a plan for ongoing security and privacy control assessments; Perform {{ insert: param, sa-11_odp.01 }} testing/evaluation {{ insert: param, sa-11_odp.02 }} at {{ insert: param, sa-11_odp.03 }}; Produce evidence of the execution of the assessment plan and the results of the testing and evaluation; Implement a verifiable flaw remediation process; and Correct flaws identified during testing and evaluation.",
+  "parameters": {
+   "sa-11_odp.01": [],
+   "sa-11_odp.02": [],
+   "sa-11_odp.03": []
+  },
+  "sl5_guidance": "Apply SP 800-161 Rev. 1 Update 1 guidance [3]. Testing includes counterfeit detection, verification of component origins, examination of configuration settings, and physical inspection.",
+  "has_alters": true
+ },
+ {
+  "id": "sa-17",
+  "family": "SA",
+  "name": "Developer Security and Privacy Architecture and Design",
+  "nist_statement": "Require the developer of the system, system component, or system service to produce a design specification and security and privacy architecture that: Is consistent with the organization\u2019s security and privacy architecture that is an integral part the organization\u2019s enterprise architecture; Accurately and completely describes the required security and privacy functionality, and the allocation of controls among physical and logical components; and Expresses how individual security and privacy functions, mechanisms, and services work together to provide required security and privacy capabilities and a unified approach to protection.",
+  "parameters": {},
+  "sl5_guidance": "Apply SP 800-161 Rev. 1 Update 1 guidance [3]. Architecture decisions should address security and resilience considerations, including component selection strategies that enable availability through multiple supplier options.",
+  "has_alters": true
+ },
+ {
+  "id": "sc-7",
+  "family": "SC",
+  "name": "Boundary Protection",
+  "nist_statement": "Monitor and control communications at the external managed interfaces to the system and at key internal managed interfaces within the system; Implement subnetworks for publicly accessible system components that are {{ insert: param, sc-07_odp }} separated from internal organizational networks; and Connect to external networks or systems only through managed interfaces consisting of boundary protection devices arranged in accordance with an organizational security and privacy architecture.",
+  "parameters": {
+   "sc-07_odp": [
+    "Not applicable - SL5 Network contains no publicly accessible system components"
+   ]
+  },
+  "sl5_guidance": "The SL5 Network encompasses SL5 model development, training, and deployment operations. External network connections are prohibited to prevent unauthorized access and exfiltration while supporting SL5 activities.\n\nThe SL5 Network may span multiple physical locations connected through managed interfaces with encrypted channels. Network access locations implement physical security per PE family controls.",
+  "has_alters": true
+ },
+ {
+  "id": "sc-8",
+  "family": "SC",
+  "name": "Transmission Confidentiality and Integrity",
+  "nist_statement": "Protect the {{ insert: param, sc-08_odp }} of transmitted information.",
+  "parameters": {
+   "sc-08_odp": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "sc-12",
+  "family": "SC",
+  "name": "Cryptographic Key Establishment and Management",
+  "nist_statement": "Establish and manage cryptographic keys when cryptography is employed within the system in accordance with the following key management requirements: {{ insert: param, sc-12_odp }}.",
+  "parameters": {
+   "sc-12_odp": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "sc-13",
+  "family": "SC",
+  "name": "Cryptographic Protection",
+  "nist_statement": "Determine the {{ insert: param, sc-13_odp.01 }} ; and Implement the following types of cryptography required for each specified cryptographic use: {{ insert: param, sc-13_odp.02 }}.",
+  "parameters": {
+   "sc-13_odp.01": [],
+   "sc-13_odp.02": []
+  },
+  "sl5_guidance": "This standard requires post-quantum (quantum-resistant) cryptographic algorithms for inline network encryptors at inter-facility boundaries per SC-8(1); the specific algorithms are selected in accordance with current guidance from a recognized national cryptographic authority and are not fixed by this standard. Cryptographic uses and types for other contexts are specified by applicable frameworks and organizational policies (CNSSI 1253 requires NIST FIPS-compliant key-management processes for unclassified NSS [4]; CNSS Policy 15 requires NSA-approved cryptography to protect national security systems [27]).",
+  "has_alters": true
+ },
+ {
+  "id": "sc-28",
+  "family": "SC",
+  "name": "Protection of Information at Rest",
+  "nist_statement": "Protect the {{ insert: param, sc-28_odp.01 }} of the following information at rest: {{ insert: param, sc-28_odp.02 }}.",
+  "parameters": {
+   "sc-28_odp.01": [],
+   "sc-28_odp.02": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "sc-29",
+  "family": "SC",
+  "name": "Heterogeneity",
+  "nist_statement": "Employ a diverse set of information technologies for the following system components in the implementation of the system: {{ insert: param, sc-29_odp }}.",
+  "parameters": {
+   "sc-29_odp": [
+    "Inline network encryptors at facility boundaries (at least two encryptors from different suppliers per inter-facility connection)"
+   ]
+  },
+  "sl5_guidance": "The organization deploys at least two inline network encryptors from different suppliers in series for each inter-facility connection, consistent with the NSA \u201cRule of Two\u201d [11]. Different suppliers means different manufacturers or companies producing the encryptors. This heterogeneity protects against supplier-specific implementation vulnerabilities in firmware, hardware design, key management implementations, or protocol handling. Supplier diversity alone does not provide cryptographic diversity: the two layers must not share a cryptographic hardness assumption, so each encryptor implements quantum-resistant protection from a different algorithm family (e.g., a lattice-based KEM in one layer and a symmetric pre-shared-key construction or code-based KEM in the other), ensuring a single cryptanalytic breakthrough cannot defeat both layers.",
+  "has_alters": true
+ },
+ {
+  "id": "sc-32",
+  "family": "SC",
+  "name": "System Partitioning",
+  "nist_statement": "Partition the system into {{ insert: param, sc-32_odp.01 }} residing in separate {{ insert: param, sc-32_odp.02 }} domains or environments based on {{ insert: param, sc-32_odp.03 }}.",
+  "parameters": {
+   "sc-32_odp.01": [],
+   "sc-32_odp.02": [],
+   "sc-32_odp.03": []
+  },
+  "sl5_guidance": "Weight Enclaves constitute separate physical and logical domains within the SL5 Network. This partitioning protects covered models from unauthorized access by other SL5 Network components while enabling interactions through managed interfaces per SC-7(21). Separation is enforced through network segmentation, access controls, and physical isolation.",
+  "has_alters": true
+ },
+ {
+  "id": "si-3",
+  "family": "SI",
+  "name": "Malicious Code Protection",
+  "nist_statement": "Implement {{ insert: param, si-03_odp.01 }} malicious code protection mechanisms at system entry and exit points to detect and eradicate malicious code; Automatically update malicious code protection mechanisms as new releases are available in accordance with organizational configuration management policy and procedures; Configure malicious code protection mechanisms to: Perform periodic scans of the system {{ insert: param, si-03_odp.02 }} and real-time scans of files from external sources at {{ insert: param, si-03_odp.03 }} as the files are downloaded, opened, or executed in accordance with organizational policy; and {{ insert: param, si-03_odp.04 }} ; and send alert to {{ insert: param, si-03_odp.06 }} in response to malicious code detection; and Address the receipt of false positives during malicious code detection and eradication and the resulting potential impact on the availability of the system.",
+  "parameters": {
+   "si-03_odp.01": [],
+   "si-03_odp.02": [],
+   "si-03_odp.03": [],
+   "si-03_odp.04": [],
+   "si-03_odp.05": [],
+   "si-03_odp.06": []
+  },
+  "sl5_guidance": "Adversarial content in AI model inputs (poisoned training data, jailbreak attempts, adversarial examples) is treated as malicious code. Standard malicious code protection mechanisms apply, including automated detection updates, alerting, and false positive handling.",
+  "has_alters": true
+ },
+ {
+  "id": "si-4",
+  "family": "SI",
+  "name": "System Monitoring",
+  "nist_statement": "Monitor the system to detect: Attacks and indicators of potential attacks in accordance with the following monitoring objectives: {{ insert: param, si-04_odp.01 }} ; and Unauthorized local, network, and remote connections; Identify unauthorized use of the system through the following techniques and methods: {{ insert: param, si-04_odp.02 }}; Invoke internal monitoring capabilities or deploy monitoring devices: Strategically within the system to collect organization-determined essential information; and At ad hoc locations within the system to track specific types of transactions of interest to the organization; Analyze detected events and anomalies; Adjust the level of system monitoring activity when there is a change in risk to organizational operations and assets, individuals, other organizations, or the Nation; Obtain legal opinion regarding system monitoring activities; and Provide {{ insert: param, si-04_odp.03 }} to {{ insert: param, si-04_odp.04 }} {{ insert: param, si-04_odp.05 }}.",
+  "parameters": {
+   "si-04_odp.01": [],
+   "si-04_odp.02": [],
+   "si-04_odp.03": [],
+   "si-04_odp.04": [],
+   "si-04_odp.05": [],
+   "si-04_odp.06": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "si-7",
+  "family": "SI",
+  "name": "Software, Firmware, and Information Integrity",
+  "nist_statement": "Employ integrity verification tools to detect unauthorized changes to the following software, firmware, and information: {{ insert: param, si-7_prm_1 }} ; and Take the following actions when unauthorized changes to the software, firmware, and information are detected: {{ insert: param, si-7_prm_2 }}.",
+  "parameters": {
+   "si-7_prm_1": [],
+   "si-7_prm_2": [],
+   "si-07_odp.01": [],
+   "si-07_odp.02": [],
+   "si-07_odp.03": [],
+   "si-07_odp.04": [],
+   "si-07_odp.05": [],
+   "si-07_odp.06": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "sr-5",
+  "family": "SR",
+  "name": "Acquisition Strategies, Tools, and Methods",
+  "nist_statement": "Employ the following acquisition strategies, contract tools, and procurement methods to protect against, identify, and mitigate supply chain risks: {{ insert: param, sr-05_odp }}.",
+  "parameters": {
+   "sr-05_odp": []
+  },
+  "sl5_guidance": "",
+  "has_alters": false
+ },
+ {
+  "id": "sr-11",
+  "family": "SR",
+  "name": "Component Authenticity",
+  "nist_statement": "Develop and implement anti-counterfeit policy and procedures that include the means to detect and prevent counterfeit components from entering the system; and Report counterfeit system components to {{ insert: param, sr-11_odp.01 }}.",
+  "parameters": {
+   "sr-11_odp.01": [],
+   "sr-11_odp.02": [],
+   "sr-11_odp.03": []
+  },
+  "sl5_guidance": "Apply SP 800-161 Rev. 1 Update 1 guidance [3] for prevention of counterfeit components through use of qualified bidders lists (QBL) and qualified manufacturers lists (QML). While not available to private companies unless contracting for the government, the Trusted Foundry program could be useful for some components if government cooperation is available [22].",
+  "has_alters": true
+ }
+]

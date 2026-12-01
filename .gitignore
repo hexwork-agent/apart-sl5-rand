@@ -2,6 +2,13 @@
 out/
 *.log
 data/NIST_SP-800-53_rev5_catalog.json   # 10.4MB — fetched by fetch_data.py instead
+data/attack_stix_enterprise_16.1.json   # 45MB — fetchable from mitre-attack/attack-stix-data (s273 GT build)
+data/nist80053r5_oscal.json             # 0-byte fetch leftover (s273); use local catalog
+imgtest*.pdf
+mini*.md
+mini*.pdf
+s273_pdf_test.pdf
+s273_pdf_testdoc.md
 data/RAND_wb.pdf                        # 1.15MB — fetched by fetch_data.py from Wayback
 data/RAND_RRA2849-1.pdf                 # stale 919-byte CloudFront 403 error page, not the report
 __pycache__/

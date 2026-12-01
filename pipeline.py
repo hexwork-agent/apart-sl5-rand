@@ -153,10 +153,10 @@ def vector_full(v):
     return f"Vector {v['id']} [{v['category_id']}] — {v['name']}\n\n{v['description']}"
 
 
-def run_pass_a(model, ctrl, vectors, temperature):
-    user = (control_text(ctrl) + "\n\n"
-            "The following is a list of 38 distinct AI-model-attack vectors from RAND report RRA2849-1 "
-            "(id [category] name):\n\n" + vector_list_brief(vectors) + "\n\n"
+def run_pass_a(model, ctrl, vectors, temperature, vector_intro=None):
+    intro = vector_intro or ("The following is a list of 38 distinct AI-model-attack vectors "
+                             "from RAND report RRA2849-1 (id [category] name):")
+    user = (control_text(ctrl) + "\n\n" + intro + "\n\n" + vector_list_brief(vectors) + "\n\n"
             "Task: identify every vector this control addresses. Classify each as 'primary' (a "
             "core requirement of the control directly mitigates/detects the vector) or 'secondary' "
             "(the control contributes only indirectly/partially). Use the vector list as given; "
@@ -209,6 +209,21 @@ def span_faithful(quote, source):
     return True
 
 
+def pass_b_pair_prompt(ctrl, v):
+    return (control_text(ctrl) + "\n\n" + vector_full(v) + "\n\n"
+            "Task: decide whether this control addresses this specific attack vector. "
+            "A positive answer requires that a specific requirement of the control would "
+            "prevent, detect, or materially raise the cost of this vector as described. "
+            "If yes, classify 'primary' or 'secondary' as defined before, and quote ONE "
+            "CONTIGUOUS verbatim passage of at most 15 words from the control text and one "
+            "from the vector text that ground the claim (no ellipses, no joins, no rewording; "
+            "parameter placeholders like [X] may be quoted as shown). If no contiguous "
+            "passage of 15 words or fewer grounds the mapping, set that span to NO_QUOTE.\n\n"
+            'Respond with JSON: {"maps":true,"mapping_type":"primary",'
+            '"confidence":0.0,"control_span":"...","vector_span":"...",'
+            '"rationale":"2-3 sentences"}')
+
+
 def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
     c_emb = embed([control_text(ctrl)])[0]
     topk = cosine_topk(c_emb, vec_emb, k)
@@ -216,18 +231,7 @@ def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
     ctrl_src = norm_ws(control_text(ctrl))
     results = []
     for v in cands:
-        user = (control_text(ctrl) + "\n\n" + vector_full(v) + "\n\n"
-                "Task: decide whether this control addresses this specific attack vector. "
-                "A positive answer requires that a specific requirement of the control would "
-                "prevent, detect, or materially raise the cost of this vector as described. "
-                "If yes, classify 'primary' or 'secondary' as defined before, and quote ONE "
-                "CONTIGUOUS verbatim passage of at most 15 words from the control text and one "
-                "from the vector text that ground the claim (no ellipses, no joins, no rewording; "
-                "parameter placeholders like [X] may be quoted as shown). If no contiguous "
-                "passage of 15 words or fewer grounds the mapping, set that span to NO_QUOTE.\n\n"
-                'Respond with JSON: {"maps":true,"mapping_type":"primary",'
-                '"confidence":0.0,"control_span":"...","vector_span":"...",'
-                '"rationale":"2-3 sentences"}')
+        user = pass_b_pair_prompt(ctrl, v)
         content, usage = chat(model, [{"role": "system", "content": SYSTEM},
                                       {"role": "user", "content": user}],
                               max_tokens=4096, temperature=temperature)
@@ -257,11 +261,11 @@ def run_pass_b(model, ctrl, vectors, vec_emb, k, temperature):
             "usage_total": None}
 
 
-def run_pass_c(model, ctrl, vectors, temperature):
+def run_pass_c(model, ctrl, vectors, temperature, vector_intro=None):
     # Step 1: propose with threat chains
-    user = (control_text(ctrl) + "\n\n"
-            "The following is a list of 38 distinct AI-model-attack vectors from RAND report RRA2849-1 "
-            "(id [category] name):\n\n" + vector_list_brief(vectors) + "\n\n"
+    intro = vector_intro or ("The following is a list of 38 distinct AI-model-attack vectors "
+                             "from RAND report RRA2849-1 (id [category] name):")
+    user = (control_text(ctrl) + "\n\n" + intro + "\n\n" + vector_list_brief(vectors) + "\n\n"
             "Task: for each vector this control plausibly addresses, describe in 2-3 sentences the "
             "concrete threat chain the control breaks (which step of the attack it prevents or "
             "detects). Be skeptical — if the control does not plausibly break the chain for a "
@@ -341,10 +345,16 @@ def main():
     ap.add_argument("--controls", default="", help="comma-separated control ids (e.g. subset run)")
     ap.add_argument("--k", type=int, default=8, help="Pass B retrieval top-K")
     ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--controls-file", default="", help="alternative controls corpus (default data/controls.json)")
+    ap.add_argument("--vectors-file", default="", help="alternative vectors corpus (default data/vectors.json)")
+    ap.add_argument("--vector-intro", default="",
+                    help="intro line for the vector list in Pass A/C (default: RAND 38-vector text)")
     args = ap.parse_args()
 
-    controls = json.load(open(os.path.join(DATA, "controls.json")))
-    vectors = json.load(open(os.path.join(DATA, "vectors.json")))
+    cfile = args.controls_file or os.path.join(DATA, "controls.json")
+    vfile = args.vectors_file or os.path.join(DATA, "vectors.json")
+    controls = json.load(open(cfile))
+    vectors = json.load(open(vfile))
     if args.controls:
         want = {c.strip() for c in args.controls.split(",") if c.strip()}
         controls = [c for c in controls if c["id"] in want]
@@ -361,6 +371,7 @@ def main():
         "models": args.models.split(","), "passes": args.passes.split(","),
         "repeats": args.repeats, "smoke": args.smoke or None,
         "k": args.k, "temperature": args.temperature,
+        "corpus": {"controls_file": cfile, "vectors_file": vfile},
         "endpoint": API, "embed_model": EMBED_MODEL,
         "note": ("SMOKE TEST — logistics validation only, results DISCARDED (preexisting)"
                  if args.smoke else "sprint-window experimental run"),
@@ -399,11 +410,13 @@ def main():
                     t1 = time.time()
                     try:
                         if pass_id == "A":
-                            rec = run_pass_a(model, ctrl, vectors, args.temperature)
+                            rec = run_pass_a(model, ctrl, vectors, args.temperature,
+                                             args.vector_intro or None)
                         elif pass_id == "B":
                             rec = run_pass_b(model, ctrl, vectors, vec_emb, args.k, args.temperature)
                         else:
-                            rec = run_pass_c(model, ctrl, vectors, args.temperature)
+                            rec = run_pass_c(model, ctrl, vectors, args.temperature,
+                                             args.vector_intro or None)
                     except Exception as e:
                         rec = {"pass": pass_id, "model": model, "control_id": ctrl["id"],
                                "error": repr(e)[:300]}
