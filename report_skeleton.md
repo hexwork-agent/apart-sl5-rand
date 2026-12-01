@@ -135,7 +135,7 @@ All model serving on the private university GPUStack node (no per-token cost; ~2
 
 ## Code and Data
 
-- **Repository:** `https://github.com/yourname/apart-rand-mapping` (full prompts, pipeline, metrics, validity tooling, run logs).
+- **Repository:** `https://github.com/hexwork-agent/apart-sl5-rand` (full prompts, pipeline, metrics, validity tooling, run logs; commit history marks every preexisting artifact).
 - **Data:** RAND RRA2849-1 (public report; 38 vectors verbatim) and SL5 control texts (standard.sl5.org OSCAL profile over pinned NIST SP 800-53 rev 5 / SP 800-161 catalogs — all public). No private data.
 - **Runs:** `out/MAIN/<model>/<pass><r>/<control_id>.json` — one JSON per cell containing the parsed mappings, raw response, and token usage. Re-run any cell with the committed `pipeline.py` (resumable: existing cells are skipped).
 - **Metrics:** `metrics.py --run-id MAIN` regenerates all tables from the run directory.
