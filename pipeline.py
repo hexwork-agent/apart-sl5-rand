@@ -338,12 +338,19 @@ def main():
     ap.add_argument("--passes", default="A,B,C")
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--smoke", type=int, default=0, help="only first N controls (smoke test)")
+    ap.add_argument("--controls", default="", help="comma-separated control ids (e.g. subset run)")
     ap.add_argument("--k", type=int, default=8, help="Pass B retrieval top-K")
     ap.add_argument("--temperature", type=float, default=0.0)
     args = ap.parse_args()
 
     controls = json.load(open(os.path.join(DATA, "controls.json")))
     vectors = json.load(open(os.path.join(DATA, "vectors.json")))
+    if args.controls:
+        want = {c.strip() for c in args.controls.split(",") if c.strip()}
+        controls = [c for c in controls if c["id"] in want]
+        missing = want - {c["id"] for c in controls}
+        if missing:
+            print(f"WARNING: unknown control ids ignored: {sorted(missing)}", file=sys.stderr)
     if args.smoke:
         controls = controls[:args.smoke]
 

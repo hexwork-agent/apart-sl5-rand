@@ -28,7 +28,7 @@ def cells_of(run_id):
     run_dir = os.path.join(OUT, run_id)
     models = [d for d in sorted(os.listdir(run_dir))
               if os.path.isdir(os.path.join(run_dir, d)) and d != "metrics"]
-    cells = []  # (model, control_id, mappings)
+    cells = []  # (model, passrep, control_id, mappings)
     for model in models:
         for fn in sorted(os.listdir(os.path.join(run_dir, model))):
             m = re.match(r"([A-C])(\d+)", fn)
@@ -42,7 +42,7 @@ def cells_of(run_id):
                     rec = json.load(open(os.path.join(d, cf)))
                 except json.JSONDecodeError:
                     continue
-                cells.append((model, cf[:-5], rec.get("mappings", [])))
+                cells.append((model, fn, cf[:-5], rec.get("mappings", [])))
     return models, cells
 
 
@@ -55,14 +55,18 @@ def main(run_id):
             cat_ids.append(v["category_id"])
     models, cells = cells_of(run_id)
 
-    n_per_model = defaultdict(int)
-    for model, _cid, _m in cells:
-        n_per_model[model] += 1
-    need = {mod: (math.ceil(n / 2) if n else 1) for mod, n in n_per_model.items()}
+    # s271 fix: consensus threshold = ceil(half of the pass x repeat combos
+    # available PER CONTROL) — previously ceil(total cells across ALL controls / 2),
+    # which made the threshold unreachable and rendered every cell "none".
+    combos = {mod: set() for mod in models}
+    for model, pr, _cid, _m in cells:
+        combos[model].add(pr)
+    need = {mod: math.ceil(len(cs) / 2) for mod, cs in combos.items() if cs}
+    need = {mod: (need.get(mod) or 1) for mod in models}
 
     prim = {mod: defaultdict(int) for mod in models}
     sec = {mod: defaultdict(int) for mod in models}
-    for model, cid, mappings in cells:
+    for model, _pr, cid, mappings in cells:
         seen = set()
         for m in mappings:
             vid = m.get("vector_id")
@@ -126,7 +130,7 @@ def main(run_id):
         dr.text((bx + 20, ly), lab, font=fnt, fill=(30, 30, 30))
     dr.text((4, 4),
             f"SL5 controls (rows) x RAND vectors (cols) — run {run_id} — per-model consensus "
-            f"{{" + ", ".join(f"{m}: >={need[m]}/{n_per_model[m]}" for m in models) + "}}",
+            f"{{" + ", ".join(f"{m}: >={need[m]}/{len(combos[m])}" for m in models) + "}}",
             font=fntb, fill=(20, 20, 60))
     out = os.path.join(HERE, f"heatmap_{run_id}.png")
     img.save(out)
