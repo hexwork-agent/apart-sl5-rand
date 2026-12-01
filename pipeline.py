@@ -82,12 +82,8 @@ def chat(model, messages, max_tokens=2048, temperature=0.0, max_tokens_cap=32768
     raise RuntimeError(f"chat failed after {MAX_RETRIES} tries: {last}")
 
 
-def extract_json(text):
-    """Pull the first JSON object/array out of a model reply."""
-    t = text.strip()
-    if t.startswith("```"):
-        t = re.sub(r"^```[a-zA-Z]*\n?", "", t)
-        t = re.sub(r"\n?```$", "", t)
+def _find_json(t):
+    """Return the first parsed JSON object/array found in t, or None."""
     try:
         return json.loads(t)
     except json.JSONDecodeError:
@@ -107,7 +103,40 @@ def extract_json(text):
                         return json.loads(t[i:j + 1])
                     except json.JSONDecodeError:
                         break
-    raise ValueError("no JSON found in model reply: " + t[:200])
+    return None
+
+
+_WORD_NUM = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+             "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+             "ten": 10, "twenty": 20, "thirty": 30, "forty": 40,
+             "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
+             "ninety": 90}
+
+
+def _repair_word_numbers(t):
+    """s276 fix: repair malformed numbers whose fractional part is written
+    as a word, e.g. "confidence": 0. nine (gpt-oss-120b emitted this
+    deterministically at temp=0: sc-7.21 C2/C3 twice, sr-9 C2/C3 once).
+    Only ever applied as a fallback after strict parsing already failed."""
+    return re.sub(
+        r"(\d)\. (zero|one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b",
+        lambda m: f"{m.group(1)}.{_WORD_NUM[m.group(2)]}", t)
+
+
+def extract_json(text):
+    """Pull the first JSON object/array out of a model reply."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```[a-zA-Z]*\n?", "", t)
+        t = re.sub(r"\n?```$", "", t)
+    j = _find_json(t)
+    if j is None:
+        # Fallback: repair word-number values, retry (see _repair_word_numbers).
+        j = _find_json(_repair_word_numbers(t))
+    if j is None:
+        raise ValueError("no JSON found in model reply: " + t[:200])
+    return j
 
 
 def as_dict_list(j, key):

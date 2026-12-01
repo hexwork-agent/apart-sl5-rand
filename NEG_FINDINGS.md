@@ -103,20 +103,35 @@ in-window run (early-Phase-2 qwen grid + Dec 4 in-window grid use the fixed
 code); Pass C has no GT/NEG baseline of its own, so no validated number is
 altered by the fix.
 
-1. Truncation (4 cells: C1/ir-4, C1/sc-12, C2/sc-7.21, C2/sr-9). Pass C step 1
-   budget was 3500 output tokens; on controls where the model proposes ~20+
-   threat chains the reply is cut mid-JSON and extract_json raised ValueError
-   -> cell error. Fix: finish_reason="length" now escalates max_tokens (x2,
-   cap 32768, up to 4 attempts) on any pass, and Pass C budgets raised to
-   8192 (step 1) / 6144 (step 2). Regression-tested: ir-4 now completes
-   (24 proposals, differentiated confidences 0.65-0.85).
-2. Bare top-level array (3 cells: C1/ra-3, C2/ra-3, C2/sr-3.3). The model
-   sometimes replies with a top-level JSON array instead of the wrapper
-   object; j.get(...) raised AttributeError (deterministic at temp=0 for
-   these controls -> they would have failed in-window too). Fix: parsing
-   tolerates a bare array (as_dict_list helper) in passes A/B/C.
+1. Truncation (2 cells: C1/ir-4, C1/sc-12). Pass C step 1 budget was 3500
+   output tokens; on controls where the model proposes ~20+ threat chains
+   (plus reasoning tokens, which share the budget on gpt-oss) the reply is
+   cut mid-JSON and extract_json raised ValueError -> cell error. Fix:
+   finish_reason="length" now escalates max_tokens (x2, cap 32768, up to 4
+   attempts) on any pass, and Pass C budgets raised to 8192 (step 1) / 6144
+   (step 2). Regression-tested: ir-4 now completes (28 proposals,
+   differentiated confidences 0.65-0.85).
+2. Bare top-level array (3 cells: C1/ra-3, C2/ra-3, C2/sr-3.3 + C3 repeats).
+   The model sometimes replies with a top-level JSON array instead of the
+   wrapper object; j.get(...) raised AttributeError (deterministic at
+   temp=0 for these controls -> they would have failed in-window too). Fix:
+   parsing tolerates a bare array (as_dict_list helper) in passes A/B/C.
    Regression-tested: ra-3 now completes (38 proposals).
-3. Uniform-confidence acceptance on oversized proposal lists (model
+3. Word-number malformation (4 cells: C2/C3 x {sc-7.21, sr-9}). NOT a
+   truncation (finish_reason="stop", reply complete and closed): the model
+   wrote the confidence value with a word fraction — "confidence": 0. nine
+   (sc-7.21, twice per reply) and 0. ninety (sr-9) — invalid JSON, strict
+   parse failed. Deterministic at temp=0 for these prompt variants (C1 for
+   the same controls was valid). The earlier misdiagnosis as truncation
+   came from the error snippet showing only the first 200 chars (the real
+   fault sat mid/end-of-reply). Fix: extract_json falls back to a minimal,
+   documented repair (digit-dot-word -> numeric, e.g. 0. nine -> 0.9)
+   applied ONLY after strict parsing already failed, so valid replies are
+   never touched. Regression-tested: all 4 cells now complete
+   (sc-7.21 C2/C3 6 mappings, sr-9 C2/C3 7, differentiated confidences).
+   After the two fix passes the early grid is 100% clean: 540/540 cells,
+   0 error cells.
+4. Uniform-confidence acceptance on oversized proposal lists (model
    behavior, not a code bug). ra-3 C1 with the fix in place: 38 proposals,
    38/38 critic-accept at a single confidence (0.6) with templated,
    control-generic reasons. At 24 proposals (ir-4) the critic stays
