@@ -1,0 +1,22 @@
+Detailed List of Attack Vectors
+69
+through investments or grants that appear innocent initially but are then used to force the organization into 
+giving access. This can be done without the organization realizing that it is now compromised. For example, 
+an investor can promote a collaboration with a different institution that includes providing them legitimate 
+access (e.g., using their software). Example:
+• The U.S. Department of Justice accused Huawei of using its legitimate business with U.S. companies to 
+steal trade secrets.209
+Organizationally Approved Access
+Like organizational leverage attacks, these attacks can be implemented with the known cooperation of some 
+or all of the executive leaders of the organization. The organization can be paid to provide access to sensitive 
+materials, often covertly. Example:
+• Carnivore was a wiretap tool developed and used by the FBI to monitor internet usage during the late 
+1990s and early 2000s. Its use was permissible by court authorization.210
+209 U.S. Department of Justice, “Chinese Telecommunications Conglomerate Huawei and Subsidiaries Charged in Racketeer-
+ing Conspiracy and Conspiracy to Steal Trade Secrets,” press release, February 13, 2020.
+210 FBI, “Robert Hanssen,” webpage, undated-b.
+===== PAGE 80 =====
+
+===== PAGE 81 =====
+71
+APPENDIX B

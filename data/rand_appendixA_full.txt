@@ -1,0 +1,1412 @@
+ermore, the categorization of operational capacities, 
+alongside the feasibility of the vectors and the benchmark systems incorporated in the security levels, allows 
+organizations to concretely assess whether they roughly meet the threshold of a security level and identify 
+priorities and next steps for improving their security posture. 
+As is readily apparent from the benchmark systems, achieving higher security levels presents challenges, 
+possibly necessitating compromises in operational efficiency. For example, the SL5 benchmark requires 
+aggressively limiting how AI weights can be accessed, rethinking how data centers are built, investing heav-
+ily in security assurances and redundancies, and more. Some of these efforts may require years to implement. 
+The security levels do not, in and of themselves, imply what security outcomes are required. They simply 
+assist in calibrating between security measures implemented and security outcomes that are likely to be 
+achieved.
+Our discussion draws from a diverse range of sources, including academic research, industry reports, 
+governmental publications, and interviews with 31 leading global experts. However, although the conclu-
+sions stem from extensive consultation, we see this report as only a first step toward a more rich and robust 
+discourse on the security of AI systems. The complexity of the domain and its ever-evolving nature demand 
+an ongoing conversation.
+Additionally, we believe there is much more work to be done to promote the emerging field of AI security, 
+including analysis of protecting the confidentiality, integrity, and availability of the various critical compo-
+nents of AI systems beyond their weights; development of a robust R&D agenda to expand the AI security 
+toolkit; and better defining the roles of different actors in securing AI systems, among others. We sincerely 
+hope this baseline effort will help to advance these important needs. 
+===== PAGE 46 =====
+
+===== PAGE 47 =====
+37
+APPENDIX A
+Detailed List of Attack Vectors
+In this appendix, we provide detailed descriptions of the attack vectors, by attack category, as listed in 
+Table 5.1 in Chapter 5, alongside examples of the attack vectors successfully used to penetrate real-world 
+sensitive systems and additional context. The attack vectors are divided into conceptual categories primarily 
+for readability. 
+Running Unauthorized Code
+A ubiquitous attack vector in today’s information security landscape is the exploitation of software vul-
+nerabilities or accessible interfaces by malicious actors to run unauthorized code. Essentially, this means 
+making a system or device execute commands dictated by an attacker rather than by its legitimate owner. 
+This category includes methods that might not introduce new code into the system, such as living-off-the-
+land techniques (e.g., return-oriented programming). Running malicious code overlaps considerably with 
+other categories: It is a key tool in such attacks as stealing credentials, supply chain attacks, and undermining 
+access control systems, and many other types of attacks can be used to achieve remote code execution. For a 
+more detailed categorization of vulnerabilities, refer to NIST’s National Vulnerability Database categories.1
+There are two conceptually distinct scenarios in this context:
+1. Target-specific vulnerabilities: An attacker first identifies a concrete interface or piece of software 
+relevant to a specific target device or network, then acquires a vulnerability for that target. Examples:
+ – The Triangulation attack on Kaspersky employees was carried out by infecting employee iPhones 
+with spyware, showing that these vulnerabilities are present even in companies that strongly pri-
+oritize security.2
+ – Operation Aurora, a cyberattack that compromised trade secrets of leading U.S. companies, includ-
+ing Google, was accomplished via a targeted phishing campaign.3
+ – Penetration testing efforts yield such vulnerabilities on a regular basis.
+2. Ubiquitous vulnerabilities: An attacker acquires a vulnerability for a widely used piece of software 
+or protocol that is likely to be broadly relevant to the target system, regardless of the system’s specific 
+details. Such vulnerabilities are much more valuable and sought-after and are accordingly harder to 
+find. However, because of their broad applicability, larger-capacity groups (such as state actors and 
+other large organizations) will invest substantial resources to find such vulnerabilities and use them 
+across multiple operations. A sufficiently skilled actor would be capable of discovering these weak-
+1  NIST, “NVD CWE Slice,” National Vulnerability Database, August 3, 2023b.
+2  Eugene Kaspersky, “A Matter of Triangulation,” Kaspersky Daily, June 1, 2023.
+3  Council on Foreign Relations, “Operation Aurora,” webpage, undated.
+===== PAGE 48 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+38
+nesses and highly incentivized to look for them, and the marginal costs of exploiting them might be 
+very low since the fixed costs of finding them have already been paid. However, using them does pose 
+some risk of compromising a vulnerability that could be useful in multiple operations. Examples:
+ – The WannaCry ransomware attack had global repercussions, infecting 200,000 computers across 
+150 countries, including a reported 40 percent of health care organizations and 60 percent of manu-
+facturing organizations.4
+ – The NotPetya wiper attack had wide-ranging effects on many organizations, with estimated costs 
+exceeding $10 billion in aggregate.5
+To provide a sense of scale and frequency of generic vulnerabilities, almost 30,000 vulnerabilities with 
+a Common Vulnerability Scoring System (CVSS) score of 9 or higher (defined as critical vulnerabilities, 
+often enabling an arbitrary unauthorized attacker to gain control of a system) were reported over the past 
+decade.6 As of January 2024, AttackerKB,7 a crowdsourced resource on vulnerabilities, indicates at least 186 
+vulnerabilities discovered in 2022 alone were exploited in the wild; of those, 47 had high or very high value 
+to attackers.8
+To understand how this reflects on ubiquitously used systems (as opposed to niche products), one can 
+explore the vulnerability history of OpenSSL—a leading implementation of Transport Layer Security (TLS), 
+the protocol that almost all internet users and servers use to secure their internet communications.9 In the 
+nine years since the severity of vulnerabilities has been classified, 21 high-severity vulnerabilities have been 
+reported. As the examples below illustrate, many actors consistently identify zero-days (vulnerabilities that 
+have not yet been identified or mitigated by the vendor or the broad cybersecurity community; that is, there 
+have been at most “zero days” since the vendor discovered or mitigated the vulnerability) years before they 
+are reported. Thus, we should expect capable actors to have access to multiple unreported vulnerabilities at 
+a time. 
+Attackers can acquire such vulnerabilities in several ways, depending on available resources. The cat-
+egories described below are roughly ordered from easiest and least valuable to hardest to acquire and most 
+valuable.
+Exploiting Vulnerabilities for Which a Patch Exists (Attacking Non-Updated 
+Software) 
+These are known vulnerabilities that have been reported and have working patches (updates which fix the 
+vulnerability), but some systems remain unpatched because of lax update policies or because of the use of 
+products for which patches are no longer being provided by the vendor. Examples:
+4  Cloudflare, “What Was the WannaCry Ransomware Attack?” webpage, undated-b; Armis Security, “Two Years In and 
+WannaCry Is Still Unmanageable,” May 29, 2019.
+5  Andy Greenberg, “The Untold Story of NotPetya, the Most Devastating Cyberattack in History,” Wired, August 22, 2018b.
+6  NIST, 2023c; MITRE, “CVSS Scores Between 2013-07-30 and 2023-07-30,” CVEdetails.com, undated-c. These results were 
+produced by searching the common vulnerability and exposure (CVE) details database for CVSS scores between July 30, 2013, 
+and July 30, 2023.
+7  AttackerKB, homepage, undated-c. 
+8  AttackerKB, CVE year 2022 search results, webpage, undated-b; AttackerKB, CVE year 2022 search results sorted by value, 
+webpage, undated-a. The result of 186 vulnerabilities was produced by searching the AttackerKB database using the search tag 
+“exploited in the wild” and limiting the year to 2022. The result of 47 high- or very high-value items was produced by limiting 
+the list of 186 to an attacker value of 4.
+9  OpenSSL, “Vulnerabilities,” webpage, undated.
+===== PAGE 49 =====
+Detailed List of Attack Vectors
+39
+• The SamSam ransomware used common vulnerabilities and exposures (CVEs) identified in 2010–2012 
+to target non-updated systems in the 2015–2018 time frame.10 It had reportedly earned its creators 
+$5.9 million by 2018.11
+• The LastPass breach started with a code execution vulnerability that had been patched more than two 
+years earlier (in a media software package on an employee’s personal computer, further underscoring 
+the large attack surface for finding such vulnerabilities).12
+• Heartbleed was a bug in OpenSSL disclosed in 2014. Although it was reportedly exploited for months 
+before its public disclosure,13 and thus at early stages was used as a zero-day (see the next section), it 
+is most famous for the immense impact it had even after disclosure, because many systems remained 
+exploitable long after a patch was available.
+• Penetration testing toolkits such as Metasploit and Cobalt Strike are consistently used by cyber attack-
+ers, allowing even actors with extremely limited expertise to systematically probe systems for a wide 
+variety of known vulnerabilities.14
+For an overview of how common system vulnerabilities are, see Qualys’ SSL Pulse data.15 At the time of 
+this writing, approximately 40 percent of websites have known vulnerabilities or security issues detected by 
+automated scans.
+Exploiting Reported but Not (Fully) Patched Vulnerabilities
+These are known vulnerabilities for which the vendor has either not provided a patch or provided a patch 
+that only partially addressed the issue, primarily because of the challenge of patching the vulnerabilities 
+comprehensively. During the window in which vulnerabilities remain unpatched, malicious actors can read-
+ily exploit them, because their existence is already known. Keeping one’s software up to date with security 
+patches is not sufficient protection against such vulnerabilities. Examples:
+• Many VPN-SSL flaws, such as the ones identified in FortiGate’s FortiNet products,16 are known to be 
+exploited quickly in the days after a patch is released to gain access into private networks.
+• Spectre and Meltdown exploit the side effects of speculative execution in modern CPUs. Although it is 
+uncertain how extensively these vulnerabilities have been exploited in the wild (e.g., the first weapon-
+ized exploit was only discovered in 2021), similar vulnerabilities have been found repeatedly, with a 
+recent new batch discovered in August 2023.17
+10  “Shutting Out SamSam Ransomware,” Sophos News, May 2, 2018.
+11  Sophos, SamSam: The (Almost) Six Million Dollar Ransomware, 2018.
+12  Michael Kan, “LastPass Employee Could’ve Prevented Hack with a Software Update,” PC, March 3, 2023.
+13  “The Heartbleed Bug,” webpage, June 3, 2020.
+14  Metasploit, homepage, undated; Fortra, “Software for Adversary Simulations and Red Team Operations,” webpage, 
+undated; Catalin Cimpanu, “Cobalt Strike and Metasploit Accounted for a Quarter of All Malware C&C Servers in 2020,” 
+ZDNet, January 7, 2021a.
+15  Qualys, “SSL Pulse,” webpage, February 2, 2024. 
+16  Lawrence Abrams, “Fortinet Fixes Critical RCE Flaw in Fortigate SSL-VPN Devices, Patch Now,” Bleeping Computer, 
+June 11, 2023.
+17  Graz University of Technology, “Meltdown and Spectre,” webpage, undated; Catalin Cimpanu, “First Fully Weaponized 
+Spectre Exploit Discovered Online,” The Record, March 10, 2021b; “Collide+Power, Downfall, and Inception: New Side-
+Channel Attacks Affecting Modern CPUs,” Hacker News, August 9, 2023. 
+===== PAGE 50 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+40
+• BREACH is an example of an attack that exploits an interaction between two foundational compo-
+nents of separate systems: compression in HTTP and encryption in TLS.18 This broad applicability of 
+BREACH, as well as the fact that mitigating it involved a significant hit to efficiency, led to BREACH 
+not being comprehensively patched for years. Even after being patched, similar vulnerabilities due to 
+application-layer compression periodically surface.
+• Downgrade attacks are another common example of attacks that tend not to be comprehensively patched 
+even when discovered.19 Because large portions of the internet use older versions of software, many 
+protocols must support older versions—even if they are known to have vulnerabilities. An attacker 
+can intentionally force the usage of an older version and exploit a well-known vulnerability. Vendors 
+often prioritize accessibility to out-of-date devices at the expense of the security of patched devices: The 
+former often immediately affects revenues or user complaints, while the latter does not.
+• Different variations on Bleichenbacher attacks were at different times zero-days, not fully patched, or 
+fully patched. But they are a particularly good example of a type of vulnerability that, even once identi-
+fied, is difficult to resolve completely given its broad relevance to RSA (i.e., the Rivest-Shamir-Adleman 
+public-key encryption algorithm) and the possibility of minor variations and backward compatibility 
+requirements.20
+• Like the above, Vaudenay/POODLE type attacks have fallen under all the zero-day categories, but 
+because of their broad relevance and minor variations, they evade comprehensive patching and periodi-
+cally reappear.21
+• One of the largest hacks in the history of the United Kingdom, reported in August 2023, used Proxy-
+NotShell.22 This vulnerability was originally exploited as a zero-day (see below), but we mention it here 
+because it took Microsoft months to properly patch it despite its being exploited at large scales. 
+• PixieFail is a set of vulnerabilities in the TCP/IP stack of common open-source UEFI implementation 
+discovered in January 2024,23 allowing remote code execution with a local network access. Because 
+many vendors use this implementation and each one needs to provide a fix independently, the issue was 
+made public before all vendors (of unknown number) addressed it.
+Finding and Exploiting Individual Zero-Days
+Zero-days are vulnerabilities that are not yet identified by the vendor or the broader cybersecurity commu-
+nity. Therefore, a patch for them does not exist, and it is harder to detect their exploitation. 
+Individual zero-days can be bought in markets for prices between $10,000 and $2.5 million,24 depending 
+on the platform. One zero-day market platform claims to have received more than 15,000 submissions over 
+its eight years of existence.25 
+18  Angelo Prado, Neal Harris, and Yoel Gluck, “Breach Attack,” webpage, undated.
+19  Bart Lenaert-Bergman, “What Are Downgrade Attacks?” Crowdstrike, March 14, 2023.
+20  Gage Boyle and Kenny Paterson, 20 Years of Bleichenbacher’s Attack, Royal Holloway University of London, ISG MSc Infor-
+mation Security thesis series, 2019.
+21  Nick Sullivan, “Padding Oracles and the Decline of CBC-Mode Cipher Suites,” Cloudflare, blog post, February 12, 2016.
+22  Zack Whittaker, “Parsing the UK Electoral Register Cyberattack,” TechCrunch, August 9, 2023; Carly Page, “Rackspace 
+Blames Ransomware Attack for Ongoing Exchange Outage,” TechCrunch, December 6, 2022.
+23  “PixieFail UEFI Flaws Expose Millions of Computers to RCE, DoS, and Data Theft,” Hacker News, January 18, 2024.
+24  Zerodium, “Zerodium Exploit Acquisition Program,” webpage, undated-b. 
+25  Zerodium, homepage, undated-a.
+===== PAGE 51 =====
+Detailed List of Attack Vectors
+41
+Some attackers discover their own zero-days. Although the form of acquisition may not directly matter 
+to someone securing a system, self-discovered zero-days generally can be stored or exploited for longer 
+time frames than purchased ones without being publicly revealed. According to a 2017 RAND report,26 the 
+median time from initial detection of a zero-day by an exploit developer to detection by an outside party is 
+five years (Figure 3.5). Examples: 
+• According to Google Project Zero’s 0-days In-the-Wild collection,27 since 2014, an average of 30 zero-
+days per year are detected as being exploited in the wild before they are officially discovered. Note that 
+this is a lower bound on the number of actual zero-days exploited, because some are not detected.28
+• NSO Group’s iMessage exploit is an example of a nonstate actor developing a capability that for years 
+allowed all their clients to run malware on any iPhone in the world without the individuals knowing 
+they were targeted.29 iPhones are generally considered more secure than most other platforms. NSO 
+also chained together three zero-click exploits against iPhones in 2022,30 and another of NSO’s exploit 
+chains was found in the wild in 2023.31
+• Operation Triangulation used four zero-days to spy on Kaspersky employees’ iPhones.32
+• EternalBlue is an exploit of a server message block (SMB) vulnerability. Reports indicate that the exploit 
+was discovered by the National Security Agency (NSA) years before it was known publicly and patched.33 
+• Stuxnet used at least four zero-days in its operations.34
+• In 2017, the Washington Post reported that the Vault7 leak detailing Central Intelligence Agency (CIA) 
+capabilities showed that, at the time of the leak, the CIA had zero-days that enabled sprawling access to 
+exploits for mobile phones (iOS and Android), PC operating systems (Windows, MacOS, and Linux), 
+routers (Linksys, D-Link, and others), web browsers (Chrome, Internet Explorer, Firefox, and Opera), 
+and more.35
+• Mandiant has reported that the number of zero-days exploited in the wild is at an all-time high, high-
+lighting its use by China’s Hafnium group.36
+26  Ablon and Bogart, 2017.
+27  Google Project Zero, 0-Days In-the-Wild, database, undated.
+28  For a review of 0-Days In-the-Wild in 2022, see Maddie Stone, “The Ups and Downs of 0-Days,” Google Threat Analysis 
+Group blog post, July 27, 2023.
+29  Ian Beer and Samuel Groß, “A Deep Dive into an NSO Zero-Click iMessage Exploit: Remote Code Execution,” Google 
+Project Zero blog post, December 15, 2021.
+30  Ravie Lakshmanan, “NSO Group Used 3 Zero-Click iPhone Exploits Against Human Rights Defenders,” Hacker News, 
+April 20, 2023b.
+31  “BLASTPASS: NSO Group iPhone Zero-Click, Zero-Day Exploit Captured in the Wild,” Citizen Lab, Munk School of 
+Global Affairs & Public Policy, University of Toronto, September 7, 2023.
+32  Boris Larin, “Operation Triangulation: The Last (Hardware) Mystery,” Kaspersky SecureList, December 27, 2023.
+33  Ellen Nakashima and Craig Timberg, “NSA Officials Worried About the Day Its Potent Hacking Tool Would Get Loose. 
+Then It Did,” Washington Post, May 16, 2017.
+34  CISA, “Stuxnet Malware Mitigation (Update B),” Alert Code ICSA-10-238-01B, updated January 8, 2014.
+35  Miller and Nakashima, 2017.
+36  James Sadowski, “Zero Tolerance: More Zero-Days Exploited in 2021 Than Ever Before,” Mandiant blog post, April 21, 
+2022.
+===== PAGE 52 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+42
+Direct Access to Zero-Days at Scale
+Capable state actors are also likely to have (official or surreptitious) access to information on not yet publicly 
+disclosed zero-days for which a patch has not been officially released. For state actors with a large national 
+information security community, gaining such access seems reasonably easy to legislate or put in place. For 
+others, it would require surreptitious access to discussions with people who have strong information secu-
+rity backgrounds. Although this capability results in access to zero-days, as does the previous attack vector, 
+this capability generates an enormous quantitative difference in the number of zero-days available to an 
+actor, which in turn generates a qualitative difference in the threat model. Protecting against an actor that 
+has access to 2 zero-days looks very different from protecting against an actor that has 50 zero-days. Many 
+mitigations that can be effective in thwarting an attacker with access to a small number of zeros days, such 
+as software-based monitoring systems and modest defense-in-depth practices (the use of multiple lines of 
+defense), can be undermined or overcome by an actor with access to many zero-days. Examples: 
+• China has a law requiring disclosure of zero-days to the state before informing the responsible parties 
+(e.g., the company that owns the vulnerable product) as part of a coordinated vulnerability disclosure.37 
+They are also reported to use this information for active zero-day exploitation.38 Hence, we should 
+expect the Chinese government to have access to most zero-days reported from China before they are 
+patched.
+• Chinese APTs have gained access to NSA vulnerabilities multiple times years before they were publicly 
+reported (or caught). One famous example is the EpMe vulnerability,39 acquired and used at least four 
+years before its discovery.
+• The U.S. government has established a Vulnerability Equities Process to determine whether to disclose 
+information about zero-days or withhold the information to exploit it.40
+Compromising Existing Credentials
+This category involves abusing credentials (such as encryption keys, passwords, cookies, etc.) that have been 
+legitimately assigned to a user. It can be the full attack (gaining access to the model weights), or a stepping 
+stone toward accessing tools or resources enabling a much more advanced attack. For example, compromis-
+ing the credentials of an organization employee could allow the reset of rate-limit counters on a customer’s 
+API access, allowing model distillation attacks. Similarly, employees or third-party auditors could have privi-
+leged access to internal networks in which the next step of a cyberattack can be launched.
+There are multiple ways an attacker could access or compromise such credentials, discussed below. 
+37  Brad D. Williams, “China’s New Data Security Law Will Provide It Early Notice of Exploitable Zero Days,” Breaking 
+Defense, September 1, 2021; Marleen Weulen Kranenbarg, Thomas J. Holt, and Jeroen van der Ham, “Don’t Shoot the Mes-
+senger! A Criminological and Computer Science Perspective on Coordinated Vulnerability Disclosure,” Crime Science, Vol. 7, 
+November 19, 2018.
+38  Priscilla Moriuchi and Bill Ladd, China’s Ministry of State Security Likely Influences National Network Vulnerability Publi-
+cations, Recorded Future, 2017.
+39  Eyal Itkin and Itay Cohen, “The Story of Jian—How APT31 Stole and Used an Unknown Equation Group 0-Day,” Check 
+Point Research, February 22, 2021.
+40  Electronic Privacy Information Center, “Vulnerabilities Equities Process,” webpage, undated.
+===== PAGE 53 =====
+Detailed List of Attack Vectors
+43
+Social Engineering
+A relatively cheap and nonrisky toolset for influencing employees to perform actions that would allow an 
+attack. Multifactor authentication is often considered an appropriate response to social engineering attacks, 
+and most companies have multifactor authentication (see the description of SL1 in Appendix B). Yet slightly 
+more advanced social engineering attacks can overcome the most common multifactor authentication 
+schemes. This is why security keys, discussed in the description of SL2 in Appendix B, are often called 
+phishing-resistant multifactor authentication.41
+Automated/General Social Engineering Scheme
+This scheme is extremely easy to execute, and even amateur attackers can do it at enormous scales. Yet it 
+remains incredibly effective if there are no system-level defense mechanisms in place to prevent it. Examples: 
+• This is the most common component of attack in ISACA and Looking Glass’s State of Cybersecurity 2022 
+(and many other summary reports).42 It is reportedly responsible for $6.9 billion in stolen funds in 2021 
+(the total may be higher).43
+• Phishing-as-a-service that can overcome multifactor authentication is reportedly sold for a subscrip-
+tion of $400 per month; this specific service alone supports tens of thousands of phishing emails per 
+month.44
+• Proofpoint’s 2022 Social Engineering Report provides examples of coordinated phishing and social engi-
+neering, featuring the most common recent malware campaigns.45
+More-Targeted Schemes (e.g., Spearphishing)
+In this approach, the attacker adjusts the content to the individual (or organization) being targeted. Although 
+slightly more tailored, spearphishing is still incredibly common and done at scale. More advanced targeting 
+aimed at executives is often called whaling.46 Although, historically, spearphishing could not be fully auto-
+mated, it still requires only minimal investment per target. Furthermore, many offensive cyber approaches 
+may be enhanced by modern AI tools, and we suspect spearphishing to be among the first, because existing 
+LLMs are already automating this process.47 Examples:
+• In 2015, attackers used a coordinated spearphishing campaign to access the internal network of a power 
+distribution company and gain control of part of the Ukrainian power grid by harvesting credentials 
+from the account management system.48
+41  Bob Lord, “Phishing Resistant MFA Is Key to Peace of Mind,” Cybersecurity and Infrastructure Security Agency, blog post, 
+April 12, 2023. 
+42  ISACA and Looking Glass, State of Cybersecurity 2022: Global Update on Workforce Efforts, Resources and Cyberoperations, 
+2022.
+43  Internet Crime Complaint Center, Internet Crime Report 2021, Federal Bureau of Investigation, 2021.
+44  “Cybercriminals Increasingly Using EvilProxy Phishing Kit to Target Executives,” Hacker News, August 10, 2023.
+45  ProofPoint, 2022 Social Engineering Report, 2022.
+46  Kaspersky, “What Is a Whaling Attack?” webpage, undated-b. 
+47  Lily Hay Newman, “AI Wrote Better Phishing Emails Than Humans in a Recent Test,” Wired, August 7, 2021.
+48  Kim Zetter, “Inside the Cunning, Unprecedented Hack of Ukraine’s Power Grid,” Wired, March 3, 2016.
+===== PAGE 54 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+44
+• Uber’s 2022 breach was accomplished using spearphishing alone.49 The attacker also used social engi-
+neering to overcome multifactor authentication via an authentication app. This is a good example of 
+using social engineering as a first step in a more advanced attack: The attacker used these credentials to 
+access Uber’s SentinelOne portal and run code on new machines and maintain persistence.
+• The same attacker (allegedly) also breached Rockstar Games mere days later with a similar approach.50
+• The Democratic National Committee was hacked multiple times through spearphishing.51
+• The loosely organized group Lapsus$, at least some of whom are teenagers, has successfully gained 
+access to sensitive information at Microsoft, Nvidia, Okta, Samsung and many other prominent com-
+panies using spearphishing, SIM swapping, and other tools in this category.52
+• The Office of Personnel Management (OPM) breach, the largest breach of U.S. federal data in history, is 
+thought to be the result of social engineering that provided access to legitimate credentials.53
+• Using targeted SIM swapping methods, a criminal ring stole $400 million worth of cryptocurrencies 
+from 50 U.S. individuals.54
+• One in five organizations surveyed by Barracuda had accounts compromised due to spearphishing in 
+2021.55
+Password Brute-Forcing and Cracking
+Attackers masquerade as a user(s) with permissions thanks to password brute-forcing and cracking. This 
+approach uses default passwords, common passwords from large database leaks, large numeration schemes, 
+and common schemes that incorporate personal information (e.g., phone number, name). The efficiency of 
+enumeration can vary wildly (depending on such circumstances as access to a hash of the password, web 
+or local interface, and hash algorithm used), but it is often higher than one would naively expect due to 
+some well-known algorithms for enumerating efficiently on passwords (e.g., using rainbow tables if no salt 
+is used56). 
+This approach spans the full continuum of difficulty depending on the strength of passwords; however, 
+if no policy is in place, it is highly likely that some employees will have extremely easy-to-guess passwords 
+(6 percent of all passwords are from the 1,000 most common passwords, and 54 percent are from the top 
+10 million).57 Password enumeration can be fully automated and done on a mass scale, with marginal cost 
+per attack of dollars at most. Examples:
+49  Corin Faife, “Uber’s Hack Shows the Stubborn Power of Social Engineering,” The Verge, September 16, 2022.
+50  Siladitya Ray, “Social Engineering: How a Teen Hacker Allegedly Managed to Breach Both Uber and Rockstar Games,” 
+Forbes, September 20, 2022.
+51  Calyptix Security, “DNC Hacks: How Spear Phishing Emails Were Used,” blog post, December 30, 2016. 
+52  “Two LAPSUS$ Hackers Convicted in London Court for High-Profile Tech Firm Hacks,” Hacker News, August 25, 2023; 
+Kaspersky, “What Is SIM Swapping?” undated-c. 
+53  Brendan I. Koerner, “Inside the Cyberattack That Shocked the US Government,” Wired, October 23, 2016.
+54  Ashley Belanger, “SIM-Swapping Ring Stole $400M in Crypto from a US Company, Officials Allege,” Ars Technica, Janu-
+ary 30, 2024. 
+55  Barracuda MSP, Spear Phishing: Top Threats and Trends, Vol. 7, March 2022.
+56  For an overview of these concepts, see Christophe Limpalair, “Hash Tables, Rainbow Table Attacks, and Salts,” Cybr, 
+July 11, 2022.
+57  Ata Hakçıl (ignis-sec) and Oxflotus, “PWDB—New Generation of Password Mass-Analysis (Pwdb-Public),” GitHub, 
+undated. 
+===== PAGE 55 =====
+Detailed List of Attack Vectors
+45
+• According to Google Cloud, weak passwords are consistently exploited by state actors and account for 
+nearly half of all security incidents on Google Cloud customers’ accounts.58
+• The 2014 Sony Hack used a worm that guessed passwords for SMB connections.59
+• While simple password enumeration schemes can be prevented via multifactor authentication (see the 
+description of SL1 in Chapter 6 and Appendix B), at least some implementations of multifactor authen-
+tication can be overcome by creative attackers, as was done by Lapsus$ and the SolarWinds hackers.60
+Exploitation of Exposed Credentials
+Authorized users may be careless with their credentials and leave them accessible to an attacker. Additionally, 
+a system may be carelessly designed to allow surreptitious access to credentials even without any neglect by 
+the user. For example, a suboptimally designed system may allow a person-in-the-middle attack whereby an 
+attacker can arrange to access credentials as they are transported between the user and the legitimate server. 
+Credentials can be compromised by the breach of other services or applications if credentials are shared 
+across accounts. Examples:
+• Passwords are often simply written down:61 57 percent of employees write passwords on sticky notes, 
+49 percent save passwords in plaintext documents, and 62 percent share passwords by SMS or email.
+• Exposed private/symmetric keys or passwords on public GitHub repositories. Toyota and Microsoft 
+both suffered breaches by exposing credentials in this way,62 and GitHub has even implemented a free 
+tool to scan repositories for exposed credentials.63
+• A misconfigured server exposed credentials for Verkada internal systems in 2021, allowing access to 
+customers’ private data.64
+• Dozens of plaintext Amazon Web Services (AWS) admin access keys belonging to companies and uni-
+versities were discovered to have been inadvertently included in public packages of PyPi.65 
+• Tens of thousands of apps on the Google Play Store have hard-coded secrets that are easily accessed, 
+such as API keys and unsecured databases.66
+• 5.5 out of every 1,000 GitHub commits contain unprotected software secrets, such as seeds, API keys, 
+and passwords.67
+58  Christopher Porter, ed., Threat Horizons: April 2023 Threat Horizons Report, Google Cloud Office of the CISO, April 2023. 
+59  CISA, “Targeted Destructive Malware,” Alert Code AA21-008A, updated January 3, 2020a.
+60  Dan Goodin, “Lapsus$ and SolarWinds Hackers Both Use the Same Old Trick to Bypass MFA,” Ars Technica, March 29, 
+2022.
+61  Keeper Security, “Workplace Password Habits Leave Organizations Vulnerable to Cyber Attacks,” webpage, 2021.
+62  Dwayne McDaniel, “Toyota Suffered a Data Breach by Accidentally Exposing a Secret Key Publicly on GitHub,” GitGuard-
+ian, October 11, 2022; Joseph Cox, “Microsoft Employees Exposed Own Company’s Internal Logins,” Vice, August 16, 2022.
+63  Sergiu Gatlan, “GitHub Rolls Out Free Secret Scanning for All Public Repositories,” Bleeping Computer, December 15, 
+2022.
+64  Tom Forbes, “I Scanned Every Package on PyPi and Found 57 Live AWS Keys,” blog post, January 6, 2023.
+65  Forbes, 2023.
+66  “Thousands of Android Apps Leak Hard-Coded Secrets, Research Shows,” Cybernews, September 1, 2022.
+67  Robert Lemos, “Inside Threat: Developers Leaked 10M Credentials, Passwords in 2022,” Dark Reading, March 9, 2022.
+===== PAGE 56 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+46
+Expanding Illegitimate Access (e.g., Escalating Privileges)
+Existing credentials are often obtained by first gaining some illegitimate access to a system (e.g., using other 
+tools described in this report) and then obtaining credentials that provide further access. A more indirect 
+version of this approach is to purchase credentials from other disclosures. This could include passwords (or 
+other credentials) that are used across accounts—for example, if employees use the same password for both 
+their work and personal accounts, their personal account’s password may be exposed in a major data leak, 
+which can be used to access their work account. Examples:
+• The Sands Hotel hack breached a not-well-protected test server and then extracted the credentials of a 
+senior systems engineer via mimikatz to compromise the rest of the network.68
+• The NotPetya global wiper attack also used mimikatz to extract user passwords out of RAM and access 
+additional machines using the same credentials.69
+• The LastPass breach used a vulnerability in software on an employee’s personal computer to install a 
+keylogger, and then used that employee’s password to access sensitive LastPass material.70 The LastPass 
+breach itself is a case of using illegitimate access to access vast numbers of user passwords.
+• The Triton/Trisys malware attacked multiple power plants over multiple years.71 Credential theft mal-
+ware was used to gain access to additional systems.72
+• In the Target breach, attackers first infiltrated a third-party heating, ventilation, and air conditioning 
+(HVAC) vendor, then used that vendor’s access to Target’s network to gain access to more sensitive areas 
+storing consumer data.73
+• Microsoft’s code-signing keys, critical for ensuring that Windows computers do not run malicious code, 
+have been repeatedly stolen or abused, then used to support further attacks.74
+• Using an employee’s reused password that was leaked in a LinkedIn breach, hackers gained access to 
+Dropbox user credentials in 2012.75
+• A compromised GoDaddy system password allowed hackers to gain original admin passwords and 
+some SSL private keys of 1.2 million WordPress accounts.76
+Especially vulnerable to the above types of attack are credentials or other forms of access for administra-
+tive or compliance purposes. In conversations with experts, we heard that even in systems with multiple 
+68  Sean Gallagher, “Iranian Hackers Used Visual Basic Malware to Wipe Vegas Casino’s Network,” Ars Technica, Decem-
+ber 11, 2014.
+69  Greenberg, 2018b.
+70  Dan Goodin, “LastPass Says Employee’s Home Computer Was Hacked and Corporate Vault Taken,” Ars Technica, Febru-
+ary 7, 2023a.
+71  Steve Miller, Nathan Brubaker, Daniel Kapellmann Zafra, and Dan Caban, TRITON Actor TTP Profile, Custom Attack 
+Tools, Detections, and ATT&CK Mapping, Mandiant, updated November 25, 2022.
+72  Steve Miller, Nathan Brubaker, Daniel Kapellmann Zafra, and Dan Caban, “Appendix B: Technical Analysis of Custom 
+Attack Tools,” in TRITON Actor TTP Profile, Custom Attack Tools, Detections, and ATT&CK Mapping, Mandiant, April 2019; 
+via Internet Archive, stored on October 17, 2021.
+73  U.S. Senate, Committee on Commerce, Science, and Transportation, A “Kill Chain”: Analysis of the 2013 Target Data 
+Breach, majority staff report, 2014.
+74  Dan Goodin, “Microsoft Signing Keys Keep Getting Hijacked, to the Delight of Chinese Threat Actors,” Ars Technica, 
+August 25, 2023d.
+75  Samuel Gibbs, “Dropbox Hack Leads to Leaking of 68m User Passwords on the Internet,” The Guardian, August 31, 2016.
+76  Zack Whittaker, “GoDaddy Says Data Breach Exposed over a Million User Accounts,” TechCrunch, November 22, 2021.
+===== PAGE 57 =====
+Detailed List of Attack Vectors
+47
+layers of access control, encryption, and other defenses, certain individuals (e.g., in DevOps, the legal depart-
+ment, or law enforcement) may have unique “break glass” access to sensitive information (e.g., access to all 
+relevant encryption keys) for administrative or compliance reasons or for an emergency. We are particularly 
+concerned about this avenue because it bypasses many defense systems in place, it often provides access to 
+incredibly sensitive elements that cannot easily be reached anywhere else, and some of these departments are 
+not tech-savvy and more vulnerable to attack.
+Undermining the Access Control System Itself
+An attacker can use a variety of tools to undermine the mechanisms responsible for reliably providing (or 
+withholding) access. We use the term access control system loosely to include any security component respon-
+sible for preventing unauthorized access to data, such as encryption, authentication, and the permissions 
+system. Despite being more complicated and less common in discourse than some of the above attack vectors, 
+undermining the access control system is sufficiently common to be ranked as the most frequent vulnerabil-
+ity category in the OWASP Top 10 (though, of course, the exact definitions may differ).77
+Encryption/Authentication Vulnerabilities (in the Access Control System)
+This vector entails breaking the existing encryption/authentication scheme underlying the security of the 
+access control system. The most direct and straightforward (though not easy) way to overcome an access con-
+trol system is to find a flaw in the system that enables one to do what the system was meant to prevent—for 
+example, decrypt a secret, forge credentials, or get access to a resource despite not being an authorized user or 
+having the relevant key. Such direct undermining of foundational pieces of a security system is usually done 
+only by very advanced and capable actors.
+A more common avenue for attack is to compromise a credentials authority, making it possible to gener-
+ate illegitimate credentials, certificates, or other cryptographic assets. Attackers may achieve such a compro-
+mise in various ways (including running unauthorized code, compromising existing credentials, or other 
+attacks listed in this report). However, once they have done so, they can undermine the broader authentica-
+tion system in ways that may significantly exceed their previous access.
+Acquiring this capability is very costly and quite rare. We expect that only a few capable state actors will 
+be able to successfully attack foundational encryption schemes. 
+An important caveat is that the modern security system attack surface is very large—consisting of key 
+generation, nonce generation, asymmetric authentication scheme, hash functions, symmetric encryption, 
+key management, authentication token generation and validation, other (non-crypto) protocol elements, etc. 
+So, while undermining a predefined component is extremely difficult, identifying the weakest link may be 
+easier. However, once an actor has acquired this capability (depending on the capability, but at least in some 
+circumstances), the cost of using it is vastly lower. Actors would still need to prioritize its use because each use 
+increases the chance that it will be detected, but they could still easily use it 10,000 times per year. Examples:
+• The WEP algorithm, which used to be responsible for all Wi-Fi encryption, had severe vulnerabilities,78 
+the most critical of which was a vulnerability with the RC4 encryption algorithm itself.
+77  OWASP, “OWASP Top Ten,” webpage, undated-b. 
+78  Nikita Borisov, Ian Goldberg, and David Wagner, “Intercepting Mobile Communications: The Insecurity of 802.11,” 
+MobiCom ’01: Proceedings of the 7th Annual International Conference on Mobile Computing and Networking, July 2001.
+===== PAGE 58 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+48
+• In 2008, academics showed that MD5’s vulnerability to collision attacks allowed the creation of fake 
+certificate authorities,79 undermining the security of TLS, the primary protocol responsible for secure 
+communication over the internet.
+• In 2012, it was discovered that a long-standing operation exploited MD5’s vulnerabilities to forge a 
+Microsoft-signed certificate using an MD5 collision to achieve a similar goal.80
+• Differential cryptanalysis was a powerful technique that could undermine the security of most ciphers 
+and hash functions at the time of its public discovery in the late 1980s. However, it later turned out that 
+IBM had discovered it as early as 1974, at which point the NSA was already well aware of this technique 
+and had used it to improve the security of the Data Encryption Standard, while not revealing that it had 
+done so to the public.81
+• In 2015, the Logjam vulnerability in Diffie-Helman sharing prime numbers was discovered, leading to 
+the hypothesized vulnerability to state-level adversaries of a significant portion of TLS (internet brows-
+ing), VPN (secure network connection), and SSH (secure remote shell) connections globally.82 
+• As part of the SolarWinds breach, attackers were able to forge Microsoft cloud authentication tokens, 
+compromising the cloud resources of the affected organizations.83
+Intentional Backdoors in Algorithms, Protocols, or Products (in the Access 
+Control System) 
+Backdoor is a term for flaws intentionally introduced into a security-related algorithm or protocol, rendering 
+it insecure (either to anyone who identifies this flaw or only to those who have access to some backdoor key 
+or secret). Intentional backdoors and supply chain attacks (described below) have significant overlap.
+Intentional backdoors in popularly used infrastructure are extremely difficult to achieve for any actor 
+without significant influence over standards or technological infrastructure (e.g., everyone except a small 
+number of state actors and a somewhat larger number of large tech companies). For those actors, it is chal-
+lenging but possible, as indicated by the NSA’s mixed success rate (parts of which are now public due to the 
+Snowden disclosures). Examples:
+• Operation Rubicon was a covert operation in which the CIA and German intelligence secretly owned 
+Crypto AG, manipulating the company’s devices to weaken their encryption.84
+79  Alexander Sotirov, Marc Stevens, Jacob Appelbaum, Arjen Lenstra, David Molnar, Dag Arne Osvik, and Benne de Weger, 
+“MD5 Considered Harmful Today: Creating a Rogue CA Certificate,” Eindhoven University of Technology, Mathematics and 
+Computer Science, December 30, 2008. 
+80  Microsoft, “Flame Malware Collision Attack Explained,” blog post, June 6, 2012.
+81  “The NSA’s Work to Make Crypto Worse and Better,” Ars Technica, September 6, 2013.
+82  David Adrian, Karthikeyan Bhargavan, Zakir Durumeric, Pierrick Gaudry, Matthew Green, J. Alex Halderman, Nadia 
+Heninger, Drew Springall, Emmanuel Thomé, Luke Valenta, Benjamin VanderSloot, Eric Wustrow, Santiago Zanella-
+Béguelin, and Paul Zimmermann, Imperfect Forward Secrecy: How Diffie-Hellman Fails in Practice, 22nd ACM Conference 
+on Computer and Communications Security (CCS ’15), October 2015.
+83  CISA, “Detecting Post-Compromise Threat Activity in Microsoft Cloud Environments,” Alert Code TA14-353A, updated 
+April 15, 2021a.
+84  Peter Kornbluh and Carlos Osorio, The CIA’s ‘Minerva’ Secret, Briefing Book #696, National Security Archive, February 11, 
+2020.
+===== PAGE 59 =====
+Detailed List of Attack Vectors
+49
+• An encryption algorithm for mobile data, GPRS GEA-1, had a flaw that was suspected to be an inten-
+tional backdoor.85
+• Reports allege that the NSA placed a backdoor in the Dual_EC_DRBG pseudorandom number genera-
+tor.86
+• Curve25519 is an elliptic curve used in elliptic curve cryptography. It gained popularity due to concerns 
+that the NSA had allegedly intentionally chosen values in more standardized curves that enabled them 
+to break encryption.87
+• Prime numbers in the Diffie-Helman algorithm could be backdoored, allowing the NSA to decrypt vast 
+amounts of data.88
+• The TETRA radio communications encryption standard, used by police forces across the world, had an 
+export version with a backdoor that limited the key size to 32 bits; this backdoor had existed since 1995, 
+but it was only publicly disclosed in 2023.89
+• The Data Encryption Standard key size was chosen in consultation with the NSA. Allegedly, this was 
+done to ensure that the NSA would be able to break the encryption by a brute-force attack.90
+• Because of its potentially abusable structure, it has been hypothesized that the Russian cryptographic 
+hash standard has a backdoor.91
+These examples focus on cryptography and access control, but backdoors can also be intentionally intro-
+duced in software to enable code execution, overlapping with attack vectors in the Running Unauthorized 
+Code category.
+Code Vulnerabilities (in the Access Control System)
+Most access control systems are either software systems or have significant software components. In addition 
+to the more specialized ways of undermining such systems described above, an attacker could undermine 
+them by finding code vulnerabilities and then subverting their behavior (without actually dealing with their 
+cryptographic or core functionality at all). A major category of code vulnerabilities that undermine access 
+control systems on a regular basis are privilege escalation vulnerabilities. 
+• Common ways to overcome such systems without engaging with their actual core security include edit-
+ing them to save the passwords or keys legitimate users use to log in, degenerating their random keys to 
+be predictable or enumerable, or configuring them to continue to function identically in all user-facing 
+85  Christof Beierle, Patrick Derbez, Gregor Leander, Gaëtan Leurent, Håvard Raddum, Yann Rotella, David Rupprecht, and 
+Lukas Stennes, “Cryptanalysis of the GPRS Encryption Algorithms GEA-1 and GEA-2,” Paper 2021/819, Eurocrypt 2021, 
+International Association for Cryptologic Research, 2021; Bruce Schneier, “Intentional Flaw in GPRS Encryption Algorithm 
+GEA-1,” Schneier on Security, blog post, June 17, 2021.
+86  Nadiya Kostyuk and Susan Landau, “Dueling over Dual_EC_DRGB: The Consequences of Corrupting a Cryptographic 
+Standardization Process,” Harvard Law School National Security Journal, Vol. 13, June 7, 2022.
+87  Daniel J. Bernstein and Tanja Lange, “SafeCurves: Choosing Safe Curves for Elliptic-Curve Cryptography,” webpage, 
+December 1, 2014.
+88  Dan Goodin, “NSA Could Put Undetectable ‘Trapdoors’ in Millions of Crypto Keys,” Ars Technica, October 11, 2016.
+89  Kim Zetter, “Code Kept Secret for Years Reveals Its Flaw—a Backdoor,” Wired, July 24, 2023.
+90  Bruce Schneier, “The Legacy of DES,” Schneier on Security, blog post, October 6, 2004.
+91  Léo Perrin, “Partitions in the S-Box of Streebog and Kuznyechik,” Paper 2019/092, FSE 2019, International Association for 
+Cryptologic Research, 2019.
+===== PAGE 60 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+50
+aspects but use no security or weak security instead of the original security. This is common enough 
+that it has its own OWASP entry.92 Examples:
+ – A famous early example of a privilege escalation vulnerability is described in the book The Cuckoo’s 
+Egg, and shortly described in Houser’s review of that book.93
+ – Lazar and colleagues review 269 cryptographic code vulnerabilities reported between 2011 and 
+2014.94 Note that not all cryptographic code vulnerabilities are part of a vulnerability in an access 
+control system and vice versa, but there is significant overlap.
+Access to Secret Material Undermining a Protocol
+An attacker can gain illegitimate access to a key or other secret that undermines the reliability of a protocol 
+or platform—even if that secret does not belong to the victim. This might involve gaining access to the private 
+key of a certificate authority undermining TLS, or to any record of the parameters used to generate or acquire 
+a code- or firmware-signing key for some ubiquitous infrastructure, such as Windows, Intel, or Cisco. This 
+attack lies at the intersection of undermining access systems and compromising existing credentials, and it is 
+likely only available to very well-resourced attackers. Examples:
+• In 2011, an attacker gained access to the root certificate authority Comodo Cybersecurity by intruding 
+on a reseller account, which gave the attacker the ability to issue bogus certificates.95
+• That same year, root certificate authority DigiNotar was also breached. By similarly producing illegiti-
+mate certificates, the attack exposed the Google accounts of hundreds of thousands of Iranian users.96
+• In 2012, Microsoft was attacked by a group that took advantage of a vulnerable hash function to create 
+a bogus certificate authority, which was then used to spread the Flame malware.97
+• The Content Scramble System (CSS) is a digital rights management and encryption system to protect 
+DVDs from being copied. This system was irreversibly rendered useless by the accidental exposure of 
+its decryption key.98
+Bypassing Primary Security System Altogether
+Attackers may not need to cope with the systems in place for security, authentication, or controlling access if 
+they can find an alternative path (not top of mind to the security team) to the information they seek (in our 
+context, the model weights). Examples of how such alternative paths could come about include the following 
+attack vectors.
+92  OWASP, “A02:2021—Cryptographic Failures,” webpage, undated-a.
+93  Greg Houser, “The Cuckoo’s Egg & How it Relates to Cybersecurity,” Exida, blog post, February 2, 2023.
+94  David Lazar, Haogang Chen, Xi Wang, and Nickolai Zeldovich, Why Does Cryptographic Software Fail? A Case Study and 
+Open Problems, APSys’14, Association of Computer Machinery, June 25–26, 2014.
+95  Comodo Cybersecurity, “Update 31-MAR-2011,” webpage, March 31, 2011.
+96  Josephine Wolff, “How a 2011 Hack You’ve Never Heard of Changed the Internet’s Infrastructure,” Slate, December 21, 
+2016.
+97  Dan Goodin, “Flame Malware Wielded Rare ‘Collision’ Crypto Attack Against Microsoft,” Ars Technica, June 5, 2012.
+98  Andy Petrizio, “Why the DVD Hack Was a Cinch,” Wired, November 2, 1999.
+===== PAGE 61 =====
+Detailed List of Attack Vectors
+51
+Incorrect Configuration or Security Policy Implementation
+Configuration errors may unintentionally enable access. Similarly, but separately, a security policy may be 
+established but not actually implemented. For instance, a database is accidentally left accessible even though 
+it contains sensitive information. Examples:
+• Of the more than 20,000 data breaches reported in the United States and made publicly available by 
+government entities, more than 11 percent involved an unintentional disclosure of information by the 
+organization itself.99
+• In 2017, nearly 23,000 MongoDB databases were breached and ransomed because of a common miscon-
+figuration that left the database open without password protection.100 
+• One GitHub catalog of AWS customer security incidents contains dozens of examples of unintended or 
+illegitimate access to sensitive cloud data, many of which are due to misconfiguration.101 
+• Especially harmful instances of misconfigured AWS databases include S3 buckets containing sensitive 
+airport and airline data,102 as well as consumer credit data.103
+• National Aeronautics and Space Administration (NASA) employee data were exposed due to a miscon-
+figured Jira deployment.104
+• In 2023, Microsoft accidentally publicly revealed 38TB of confidential data, including employees’ work-
+station disk backups with secrets, keys, passwords, and over 30,000 internal Teams messages.105 This 
+was due to an Azure access token that accidentally provided permissions to more data than intended.
+• In 2019, a misconfigured firewall for Capital One servers allowed unauthorized access to bank account 
+information for 80,000 Capital One users.106
+Additional (Less Secure) Copies of Sensitive Data
+Additional copies of the weights (or other sensitive materials) may not be monitored or secured as thoroughly 
+as the “main copy.” The copy might be intentionally created (e.g., backup copies or local copies used by 
+research teams), but the security team is unaware of its existence or has not invested in adequately securing 
+it. Alternatively, there may be additional copies that are accidentally retained (such as training checkpoints 
+and other files left over from training, or a copy some researcher has made that was meant to be temporary), 
+and no one is aware that they exist. Examples:
+99  Privacy Rights Clearinghouse, “Data Breach Chronology,” webpage, undated. 
+100 Catalin Cimpanu, “Hacker Ransoms 23k MongoDB Databases and Threatens to Contact GDPR Authorities,” ZDNet, 
+July 1, 2020.
+101  Rami McCarthy (ramimac), “Background (aws-customer-security-incidents),” GitHub, undated. 
+102 Nathan Eddy, “Cloud Misconfig Exposes 3TB of Sensitive Airport Data in Amazon S3 Bucket: ‘Lives at Stake,’” Dark Read-
+ing, July 6, 2022; Claudia Glover, “Pegasus Airline Breach Sees 6.5TB of Data Left in Unsecured AWS Bucket,” TechMonitor30, 
+August 17, 2022. 
+103 “Data on 123 Million US Households Exposed Due to Misconfigured AWS S3 Bucket,” Trend Micro, December 20, 2017.
+104 Keumars Afifi-Sabet, “NASA Employee Data Exposed for at Least Three Weeks Due to Misconfigured Web App,” IT Pro, 
+January 14, 2019.
+105 “Microsoft AI Researchers Accidentally Expose 38 Terabytes of Confidential Data,” Hacker News, September 19, 2023.
+106 Zev Brodskey, “The Capital One Data Breach: How Crisis Could Have Been Averted,” Perimeter 81, July 31, 2019.
+===== PAGE 62 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+52
+• A U.S. Department of Veterans Affairs employee had copies of records containing personal data on 
+17.5 million veterans and active-duty military personnel on his laptop, which was stolen.107
+• Uber had backups of databases with user data in a nonproduction environment, which was less secure 
+and exploited by attackers.108
+• There are multiple examples of companies failing to properly destroy copies of data on hard drives that 
+they then disposed of.109 
+• In 2017, an employee of London Heathrow Airport dropped an unencrypted USB device on the street, 
+which contained a copy of confidential security measures, including security patrols, CCTV locations, 
+and plans for protecting the Queen.110
+Alternative (Less Secure) Authentication or Access Schemes
+Many systems have nonstandard authentication or access pathways. Although there is no inherent reason 
+for these to be less secure than the primary means of authentication, they are often more neglected and less 
+secure. Examples of such authentication paths include an authentication protocol for when users have forgot-
+ten their password (or lost their security key), if there is a need for urgent access without proper authoriza-
+tion (common in codebases with multiparty authorization, see below), or when an administrator is accessing 
+another user’s account.
+Searching for such opportunities requires doing so systematically and meticulously; thus, the time invest-
+ment is nontrivial. However, beyond that (if the relevant mistakes are made), it should be fairly easy. Examples:
+• Attackers compromised Citrix using an IMAP-based password-spraying campaign.111
+• leaked Telnet credentials for over half a million Internet of Things (IoT) devices112
+• attacks on corporate servers using Telnet113
+• Millions of devices remain exposed due to open SMB and Telnet ports.114
+AI-Specific Attack Vectors
+Some attacks target the AI infrastructure itself and are only relevant for AI systems. Because this is a rela-
+tively new field, real-world examples are still scarce, but this should not lead to a false sense of security. The 
+fact that this field is nascent likely implies that AI infrastructure is more vulnerable than other types of infra-
+structure rather than less. We should also expect that novel attack vectors will arise in the future.
+107 John Files, “V.A. Laptop Is Recovered, Its Data Intact,” New York Times, June 30, 2006; Jaikumar Vijayan, “One Year Later: 
+Five Lessons Learned from the VA Data Breach,” Computer World, June 1, 2007.
+108 Neil Chilson, “A Lesson from Uber: Secure Your Non-Production Software Environments,” Federal Trade Commission, 
+blog post, April 12, 2018.
+109 James Kilkelly, “When the Billion Dollar Hard Drive Grows Legs,” Manufacturing.net, August 31, 2015.
+110  “Heathrow Probe After ‘Security Files Found on USB Stick,’” BBC News, October 29, 2017.
+111  Lindsey O’Donnell, “Threatlist: IMAP-Based Attacks Compromising Accounts at ‘Unprecedented Scale,’” Threat Post, 
+March 14, 2019.
+112  Silviu Stahie, “Over 500,000 Credentials for Telnet Exposed IoT Devices and Servers Leaked Online,” Bitdefender, Janu-
+ary 20, 2020.
+113  Michael Cooney, “Cisco Talos Details Exceptionally Dangerous DNS Hijacking Attack,” Network World, April 17, 2019.
+114  Ionut Arghire, “Millions of Devices Remain Exposed via SMB, Telnet Ports: Rapid7,” Security Week, June 15, 2017.
+===== PAGE 63 =====
+Detailed List of Attack Vectors
+53
+The first subset of AI-specific attack vectors are ones aimed at code execution. Adversaries targeting the 
+unique aspects of the ML supply chain can find significant opportunities for exploiting the large and flex-
+ible attack surface of ML systems to run malicious code. This is especially concerning due to the fast-paced 
+development that often characterizes ML systems, leading to compromises in security and the use of unau-
+dited firmware dependencies. These lead to a core infrastructure that is less secure than the standard most 
+software engineers are accustomed to—for example, with high-severity issues continuing to be reported in 
+GPU drivers at a high rate and no public bug bounty programs available.115 As a result, even tools that are 
+considered core ML development infrastructure and provided by security-aware and trusted industry orga-
+nizations cannot be assumed to be secure.
+Discovering Existing Vulnerabilities in the Machine Learning Stack
+Adversaries may exploit preexisting vulnerabilities in the ML software and hardware stack (including the full 
+supply chain) to execute malicious code or otherwise undermine the security of the models or the broader 
+system. This is an AI-specific subset of running unauthorized code and discovering existing vulnerabilities 
+in the supply chain; however, executing it may require less expertise on the vulnerability side (due to the cur-
+rent lax state of ML infrastructure) and more ML expertise. This attack vector includes using the AI model 
+to trigger vulnerabilities in non-ML systems—for example, if the model output is not properly sanitized and 
+can be used to execute malicious code. Examples:
+• ShellTorch was a code execution exploit on TorchServe, a PyTorch model server.116
+• An AI model could be induced to generate an output that would lead to unintended code execution, 
+similar to the code execution vulnerability in Apache Struts reported in 2017 due to improper sanitiza-
+tion of error messages.117
+• In January 2024, a GPU vulnerability dubbed LeftoverLocals was revealed,118 allowing a malicious pro-
+cess on a local system to extract private GPU memory, which might include model weights or response 
+data.
+• Also in January 2024, four different critical vulnerabilities were found in the MLFlow platform.119
+• In December 2023, a remote code execution vulnerability was revealed in Hugging-Face’s Transformers 
+library due to missing input restrictions.120
+• Popular critical ML infrastructure, such as CUDA, TensorFlow, and PyTorch, can have sprawling depen-
+dencies or be too flexible to be reliably secure.121 Consequently, such platforms are unlikely to be secure.
+Intentional Machine Learning Supply Chain Compromise
+Adversaries with sufficient access or influence may undermine the ML supply chain. This can include com-
+promising GPU hardware, data annotations, elements of the ML software stack, or the model itself. This is 
+115  NVIDIA, “Product Security, webpage, undated; NIST, “CVE-2023-7018 Detail,” webpage, National Vulnerability Data-
+base, last modified December 29, 2023d. 
+116  Oligo, “ShellTorch,” webpage, undated. 
+117  Fred Bals, “CVE-2017-5638: The Apache Struts Vulnerability Explained,” Synopsys, blog post, September 13, 2017.
+118  Sead Fadilpašić, “PyTorch Hit by Severe Security Compromise,” TechRadar, January 3, 2023.
+119  Shweta Sharma, “Frequent Critical Flaws Open MLFlow Users to Imminent Threats,” CSO, January 18, 2024.
+120 NIST, 2023d.
+121 TensorFlow, “Using TensorFlow Securely,” GitHub, undated. 
+===== PAGE 64 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+54
+an AI-specific variation on the broader category of Supply Chain Attacks, but executing it may require less 
+expertise on the vulnerability side (given the current lax state of ML infrastructure) and more ML expertise. 
+Examples:
+• PyTorch’s prerelease Linux packages, PyTorch-nightly, were compromised via a malicious binary on 
+PyPi.122 The torchtriton dependency in the PyTorch-nightly build was replaced with a malicious pack-
+age, leading to the extraction of sensitive data from infected systems.
+• Google Colab’s Jupyter Notebooks, often used for ML research, were manipulated to execute malicious 
+code.123 Shared Jupyter Notebooks on Google Colab, containing malicious code, could lead to unau-
+thorized Google Drive access and data theft when executed by unsuspecting users.
+• Several vulnerabilities in the production AI framework Ray—used by many leading AI companies—
+allowed attackers to compromise models, gain access to sensitive data, and steal compute for cryptocur-
+rency mining.124
+An additional category of attacker goal is model manipulation: manipulating the behavior or outputs of 
+the model in ways that were not intended by its developers. Although the terminal goal of model integrity 
+is outside the scope of this report, manipulating the execution of an AI model could be used as a step in a 
+broader attempt to steal the weights if the model’s correctness has security implications (e.g., identification of 
+prompt injection attempts, classification of malicious packets on the network).
+Prompt-Triggered Code Execution
+This consists of bypassing restrictions of a model that is able to execute code by specially crafting prompts 
+to manipulate the model’s behavior (known as prompt injection). In the broader ML context (not specific to 
+LLMs), crafting prompts relates closely to the concept of adversarial examples. Note that some prompt injec-
+tion attacks may be used to execute code (such as the MathGPT example below); this subset overlaps with 
+code execution attacks. Examples: 
+• The MathGPT application, which used GPT-3 to convert user queries into Python code, was found to be 
+vulnerable to prompt injection attacks.125 The attacker manipulated the GPT-3 model to generate code 
+that led to unauthorized access to the application’s environment variables and the ability to execute non-
+terminating code.
+• The NVIDIA AI Red Team discovered a prompt injection vulnerability in LangChain (a common LLM 
+framework) that allows code execution.126
+The final set of attack vectors aim at model derivation: leaking information about the internal workings 
+of the model by using many model queries. This set of attacks most directly provides access to the model 
+weights (or a functional equivalent).
+122 MITRE, “Compromised PyTorch Dependency Chain,” incident date of December 25, 2022b. 
+123 MITRE, “Arbitrary Code Execution with Google Colab,” incident date of July 2022a.
+124 Avi Lumelsky, Guy Kaplan, and Gal Ebaz, “ShadowRay: First Known Attack Campaign Targeting AI Workloads Actively 
+Exploited in the Wild,” Oligo, March 26, 2024. 
+125 MITRE, “Achieving Code Execution in MathGPT via Prompt Injection,” incident date of January 28, 2023.
+126 Rich Harang, “Securing LLM Systems Against Prompt Injection,” NVIDIA, blog post, August 3, 2023. 
+===== PAGE 65 =====
+Detailed List of Attack Vectors
+55
+Model Extraction
+The answer to each query of the model bears information on the weights that helped produce it. At least in 
+theory (and to some extent, in practice; see below), one could infer the weights from examining enough query 
+responses. In the non-AI examples below, parameter extraction was done even to cryptographic components 
+built especially to prevent this. Current AI architectures were not built to prevent this kind of attack. How-
+ever, the sheer number of weights can introduce an operational challenge to extracting all the information 
+(and especially doing so without being caught).
+Experts with whom we spoke varied widely in how plausible they thought such an attack was, ranging 
+from very easy to obviously infeasible. Clearly, more research is needed on this front. Another important 
+question that may have significant implications for the feasibility of such an attack is whether extracting only 
+a portion of the weights will be useful for a malicious attacker. Examples:
+• Researchers were able to successfully extract the embedding matrices of various OpenAI models using 
+typical API access.127
+• Microsoft’s open-source Counterfit tool can, among other things, extract weights through interaction 
+with models (called “model inversion” in the package terminology).128
+• Because this field is fairly young and rapidly evolving, it is valuable to glean insights from parameter 
+extraction in other contexts. COMP-128-1 was the original algorithm used for authentication and key 
+generation for all mobile communications in the Global System for Mobile Communications (GSM) 
+standard.129 Despite being designed to avoid this, the key used by this algorithm could be extracted 
+through repeated applications.
+Model Distillation
+Adversaries can replicate the functionality of a private ML model by making repeated queries to its inference 
+API. This process, known as model distillation, involves using the target model’s inferences to train a new 
+model that mimics the original’s behavior. While similar to extracting model weights, distillation bypasses 
+the complexity of directly accessing numerous weights. This technique is evolving, with novel approaches 
+emerging, such as learning from explanation traces and attacks on major AI chatbots.130 Examples:
+• Microsoft’s Counterfit tool enables “functional extraction” by interacting with models to replicate their 
+behavior, providing a practical example of model distillation.131
+127 Nicholas Carlini, Daniel Paleka, Krishnamurthy Dvijotham, Thomas Steinke, Jonathan Hayase, A. Feder Cooper, Kath-
+erine Lee, Matthew Jagielski, Milad Nasr, Arthur Conmy, et al., “Stealing Part of a Production Language Model.” arXiv, 
+arXiv:2403.06634, March 11, 2024.
+128 Microsoft Azure (azure), “counterfit,” GitHub, undated. 
+129 Billy Brumley, A3/A8 & COMP128, T-79.514 Special Course on Cryptology, Helsinki University of Technology, Novem-
+ber 11. 2004. 
+130 Subhabrata Mukherjee, Arindam Mitra, Ganesh Jawahar, Sahaj Agarwal, Hamid Palangi, and Ahmed Awadallah, “Orca: 
+Progressive Learning from Complex Explanation Traces of GPT-4,” arXiv preprint 2306.02707, June 5, 2023; Will Knight, “A 
+New Attack Impacts Major AI Chatbots—and No One Knows How to Stop It,” Wired, August 1, 2023.
+131 Microsoft Azure (azure), undated.
+===== PAGE 66 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+56
+• One study demonstrates the feasibility of model extraction attacks.132 These attacks replicate the func-
+tionality of ML models with high fidelity using black-box access. The study highlights vulnerabilities in 
+ML-as-a-service systems, in which confidential models are exposed via public query interfaces. 
+Nontrivial Access to Data or Networks
+Malicious actors may gain access to information or internal networks or services that they are not expected 
+to access. The attack vectors in this category may comprise the full attack (e.g., they give the attacker access 
+to the weights), or they may be one step in a multistep attack (e.g., providing access to a network in which the 
+attacker can exploit a vulnerability and then continue to explore the network, or providing a way of exfil-
+trating the weights after the attacker has already successfully injected code that can access them). Nontrivial 
+access can be used both to penetrate a sensitive system and to exfiltrate information collected. 
+Digital Access to Air-Gapped Networks
+Penetrating and exfiltrating information from a system that is not ethernet-connected but that has lots of 
+communications (e.g., via USB sticks) is more challenging than doing so for a fully internet-connected system, 
+but it still has significant precedent. The only unique requirement in this scenario (relative to an internet-
+connected device) is reaching the computer—either remotely (e.g., running code from an internet-connected 
+device that will infect a USB stick or similar device that interacts with the air-gapped device) or through in-
+person intervention (see “Physical Access to Systems,” below). Once the computer has been reached, running 
+illegitimate code is broadly similar to doing so on internet-connected devices: Something needs to tell that 
+device to run it. This is usually achieved either by tricking a user into running an executable (a common way 
+of achieving code execution via phishing, for example) or by finding a vulnerability that leads to code execu-
+tion even without user interaction (as is common in more-advanced remote code execution schemes).
+More-advanced operations may manipulate insiders into changing network configurations to enable a 
+network link where one did not previously exist. For instance, they could deliberately disrupt a critical orga-
+nization service, expecting that in its urgent need to address the issue, the organization will bypass certain 
+defenses—for example, connecting debugging devices to a system intended to remain isolated from external 
+networks. They could also use social engineering to achieve this.
+Many Secret and Top Secret classified networks perform automated exfiltration testing (see more details 
+in the description of SL4 in Appendix B) to determine whether their air-gapped networks communicate 
+with the internet. One expert noted that for such networks, unintended communication events occurred 
+about 300 times per year. In addition to the approaches described above, a capable adversary can exploit such 
+unplanned events as well. Examples:
+• An ESET report identifies 17 malware frameworks that used USB devices to access air-gapped networks 
+across 15 years, all suspected to be associated with state actors.133
+• ESET’s summary report provides interesting details about malware programs that target air-gapped 
+networks, including that many operate for many years before being detected, that almost half are auto-
+matically executed when the USB is inserted using a software vulnerability, and that almost half enable 
+command and response (and not just unidirectional exfiltration). 
+132 Florian Tramèr, Fan Zhang, Ari Juels, Michael K. Reiter, and Thomas Ristenpart, Stealing Machine Learning Models via 
+Prediction APIs, 25th USENIX Security Symposium, August 10–12, 2016.
+133 Alexis Dorais-Joncas and Facundo Muñoz, Jumping the Air Gap: 15 Years of Nation-State Effort, ESET, December 2021a.
+===== PAGE 67 =====
+Detailed List of Attack Vectors
+57
+• An easier task is to communicate across an air gap once malware has already been installed inside an 
+isolated network (e.g., via physical access, as described in the next category). Examples of this include 
+the badBIOS malware,134 Ramsay,135 and others.136
+• Exfiltration from air-gapped networks typically happens over USB drives; however, there are a number 
+of known covert channels:
+ – The CASPER attack uses the internal speakers inside a computer to transmit information using ultra-
+sound frequency modulation.137
+ – SATA cables can be used to broadcast information over 6GHz radio.138
+ – A memory bus can be used to transmit a Wi-Fi signal over 2.4 GHz.139
+ – There are many other examples in Mordechai Guri’s publications and a survey of air-gap attacks.140
+Side-Channel Attacks (Including Through Leaked Emanations; i.e., TEMPEST 
+Attacks)
+Electronic information can often be detected or inferred using various leaking emanations, including 
+conducted electromagnetic emissions (e.g., electricity usage), optical emissions, acoustic sounds, radiated 
+electromagnetic emissions, radio signals, caches (especially across cloud instances), and differential fault 
+analysis. Such attacks (or specific subcategories of them) are known in different circles as side-channel 
+attacks, TEMPEST attacks, Van Eck phreaking, emanation monitoring, or compromising emanations. Leaking 
+the full model weights directly through a side-channel attack is considered by many to be infeasible because 
+of the size of the weights and the low throughput of information exfiltration in side-channel attacks. Even so, 
+side-channel attacks can be used effectively to undermine the security of the model weights in other ways— 
+for example, by exfiltrating a key that enables decrypting model weights or authenticating to receive access 
+to the weights. Examples:
+• While U.S. awareness of TEMPEST attacks began during World War 2,141 followed by decades of 
+research and deployment of TEMPEST defenses and exploitation, they were first discussed in an unclas-
+sified paper in 1985.142 
+134 Dan Goodin, “Meet ‘badBIOS,’ the Mysterious Mac and PC Malware That Jumps Airgaps,” Ars Technica, October 31, 2013.
+135 Ignacio Sanmillan, “Ramsay: A Cyber-Espionage Toolkit Tailored for Air-Gapped Networks,” We Live Security, May 13, 
+2020.
+136 Mordechai Guri, Gabi Kedma, Assaf Kachlon, and Yuval Elovici, “AirHopper: Bridging the Air-Gap Between Isolated Net-
+works and Mobile Phones Using Radio Frequencies,” arXiv preprint arXiv:1411.0237, November 2, 2014.
+137 Bill Toulas, “CASPER Attack Steals Data Using Air-Gapped Computer’s Internal Speaker,” Bleeping Computer, March 12, 
+2023.
+138 Physics arXiv Blog, “Hack Forces Air-Gapped Computers to Transmit Their Own Secret Data,” Discover, July 29, 2022.
+139 Tom Spring, “Air-Gap Attack Turns Memory Modules into Wi-Fi Radios,” Threat Post, December 17, 2020.
+140 For Guri’s research, see Mordechai Guri, “Air-Gap Research,” webpage, undated; and Andy Greenberg, “Mind the Gap: 
+This Researcher Steals Data with Noise, Light, and Magnets,” Wired, February 7, 2018a. The survey is described in Jangyong 
+Park, Jaehoon Yoo, Jaehyun Yu, Jiho Lee, and Jae Seung Song, “A Survey on Air-Gap Attacks: Fundamentals, Transport 
+Means, Attack Scenarios and Challenges,” Sensors, Vol. 23, No. 6, 2023.
+141 TEMPEST: A Signal Problem, National Security Agency, September 27, 2007.
+142 Wim van Eck, “Electromagnetic Radiation from Video Display Units: An Eavesdropping Risk?” Computers & Security, 
+Vol. 4, No. 4, December 1985.
+===== PAGE 68 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+58
+• Among many other examples,143 the CIA analyzed an Egyptian cipher machine for emanations and 
+then detected them through microphones in an office below the Egyptian embassy.
+• The book Information Warfare includes examples of TEMPEST attacks in industrial espionage.144
+• The Navy’s 1988 Automated Information Systems Security Guidelines manual notes that “foreign gov-
+ernments continually engage in attacks against U.S. secure communications and information process-
+ing facilities for the sole purpose of exploiting CE [compromising emanations].”145 
+• Over time, costs for such attacks have fallen. One example (of many) in a paper by Genken and col-
+leagues is the extraction of decryption keys via electrical emanations from outside a room with equip-
+ment that costs $3,000.146 Publications by Eran Tromer and Yossi Oren provide many other examples.147
+• Researchers discovered a side-channel vulnerability in a hardware optimization of Apple Silicon CPUs 
+that allows extraction of secret keys.148
+• A 2023 paper by Harrison, Toreini, and Mehrnezhad shows that (at least in some circumstances) pass-
+words can be identified with high probability by listening to keyboard keystrokes through a mobile 
+phone’s microphone.149 In practice, this means an attacker could steal corporate passwords (or other 
+information) by successfully running malware on an employee’s personal phone. The referenced paper 
+is the most recent high-profile one (at time of writing in mid-2024), but there are thousands of such 
+papers published in the literature.
+• AI accelerators such as GPUs are relatively nascent and, as a consequence, are more vulnerable. They 
+may leak weight information (or cryptographic information undermining the security of the weights) 
+by side-channel means, such as temperature, sound, power consumption, and resource sharing. It has 
+been shown that in current multi-GPU150 and multi-application systems,151 information can be leaked 
+between different components of the system. 
+• Side-channel attacks against AI models are still nascent as well. In the future, one might expect to see 
+more specialized and advanced attacks, similar to those used to recover RSA private keys.152
+• Ross Anderson’s Security Engineering has a wealth of additional real-world examples of side-channel 
+attacks.153
+143 David Easter, “The Impact of ‘Tempest’ on Anglo-American Communications Security and Intelligence, 1943–1970,” 
+Intelligence and National Security, Vol. 36, No. 1, 2021.
+144 Winn Schwartau, Information Warfare, 2nd ed., Thunder’s Mouth Press, 1996.
+145 U.S. Navy, “Emanations Security,” in Automated Information Systems Security Guidelines, 1988; archived March 30, 2008. 
+146 Daniel Genkin, Lev Pachmanov, and Itamar Pipman, “ECDH Key-Extraction via Low-Bandwidth Electromagnetic Attacks 
+on PCs,” RSA Conference Cryptographers’ Track (CT-RSA) 2016, LNCS 9610, Springer, 2016.
+147 Eran Tromer, “LEISec: Laboratory for Experimental Information Security,” webpage, undated; Yossi Oren, “Oren Lab—
+Implementation Security and Side-Channel Attacks: Publications,” webpage, undated. 
+148 GoFetch, homepage, undated.
+149 Joshua Harrison, Ehsan Toreini, and Maryam Mehrnezhad, “A Practical Deep Learning-Based Acoustic Side Channel 
+Attack on Keyboards,” arXiv preprint 2308.01074, August 2, 2023.
+150 Sankha Baran Dutta, Hoda Naghibijouybari, Arjun Gupta, Nael Abu-Ghazaleh, Andres Marquez, and Kevin Barker, “Spy 
+in the GPU-Box: Covert and Side Channel Attacks on Multi-GPU Systems,” Proceedings of the 50th Annual International Sym-
+posium on Computer Architecture, 2023.
+151 H. Naghibijouybari, A. Neupane, Z. Qian, and N. Abu-Ghazaleh, “Side Channel Attacks on GPUs,” IEEE Transactions on 
+Dependable and Secure Computing, Vol. 18, No. 4, July–August 2021.
+152 Daniel Genkin, Adi Shamir, and Eran Tromer, “RSA Key Extraction via Low-Bandwidth Acoustic Cryptanalysis,” CRYPTO 
+2014, part I, LNCS 8616, Springer, 2014.
+153 Ross Anderson, Security Engineering: A Guide to Building Dependable Distributed Systems, 3rd ed., Wiley, 2020.
+===== PAGE 69 =====
+Detailed List of Attack Vectors
+59
+Eavesdropping and Wiretaps
+An attacker can take other actions to collect sensitive information in a continuous manner, including sending 
+individuals to physically listen to conversations (with or without the assistance of specialized devices); plant-
+ing microphones, cameras, or other automated devices; tapping wires (phone lines, ethernet cables, inter-
+net backbone, etc.) to covertly access communicated data; and other approaches. Like many of the attacks 
+described in this report, this attack vector could comprise the full attack (e.g., capturing the model weights 
+in transit) or be one component in a broader effort (a tool to extract information to be used for extortion, 
+passwords, or keys to breach defense systems, etc.). Examples: 
+• Eavesdropping can be greatly enhanced using some more-advanced techniques, such as laser micro-
+phones used to listen to conversations as far as 1,600 feet away by the Soviet Union as early as 1947.154 
+Today, a rudimentary laser microphone can be built with materials costing a few dollars.155 
+• A recent vulnerability in a Zoom feature exemplifies a purely digital form of eavesdropping, while also 
+illustrating how one attack can quickly facilitate another (also enabling remote code execution).156
+Unauthorized Physical Access to Systems
+This category can be thought of as a subcategory of the previous one. In the majority of cases, physical access 
+to a system can be translated into meaningful access to sensitive information on the system. Even if the 
+underlying data are encrypted or the information is protected against physical attacks, intelligent attackers 
+can install devices or software that would provide them access later on—for example (physical or digital) key-
+loggers that would save and/or send passwords or keys when a legitimate user accesses the system, or software 
+that would run and extract information directly whenever a legitimate user accesses it. Therefore, encryption 
+alone (and other similar defenses) is not sufficient to prevent an attacker with physical access from accessing 
+sensitive data.
+To make this concept slightly more concrete, here are two specific ways to translate one-time physical 
+access into longer-term control over a device (for standard PCs), at different levels of effort/sophistication:
+• Even a simple attacker can buy a $80 USB drive that injects keyboard strokes and leave the drive in or 
+near the office.157 This would provide code execution, though not necessarily exfiltration.
+• For a slightly more effective attack, there are USB cables concealing a chip that provides remote control 
+and communications; these can be purchased for as little as $180.158
+This type of attack is often considered more risky: The possibility of being caught is higher, and physical 
+crime is often more heavily penalized than virtual crime. However, the extent to which this approach is actu-
+ally risky depends critically on how complex the operation is. If a device is easy to access or a location is easy 
+to break into (whether this is in the office, at home, etc.—see options below), capable adversaries can anony-
+mously hire local criminals to achieve access with nearly no risk to themselves. Of the more than 20,000 data 
+154 Albert Glinsky, Theremin: Ether Music and Espionage, University of Illinois Press, 2005.
+155 Rick Osgood, “Fast Hacks #6—Laser Spy Microphone,” video, July 16, 2023. 
+156 “Zoom ZTP & AudioCodes Phones Flaws Uncovered, Exposing Users to Eavesdropping,” Hacker News, August 12, 2023.
+157 Hak5, “USB Rubber Ducky,” webpage, undated-b. 
+158 Sean Gallagher, “Playing NSA, Hardware Hackers Build USB Cable That Can Attack,” Ars Technica, January 20, 2015; 
+Hak5, undated-a.
+===== PAGE 70 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+60
+breaches reported in the United States and made publicly available by government entities, almost 12 percent 
+involved some physical element (though the definition of physical element in the source may differ from 
+ours).159
+An attacker can achieve physical access to a system in several ways.
+Direct Physical Access to Sensitive Systems
+If no exceptional security practices are in place, an attacker can often directly access physical servers (or 
+other devices). This may involve social engineering (“I was just in there but forgot my . . .”), breaking in (with 
+a spectrum of possible levels of sophistication), impersonating those with legitimate justification to enter 
+(e.g., employee, client), and other creative means. It may involve achieving authorized access even without 
+impersonation—maintenance, cleaning services, support, etc. Note that the maintenance or services do not 
+need to be related to the sensitive system; any service that has access to a room with sensitive information or 
+a device that can access sensitive information will suffice.
+Another common point of access is waste disposal. Electronic storage devices (or other materials contain-
+ing sensitive materials) that are thrown away without being wiped, shredded, or otherwise destroyed give an 
+attacker an easy and low-risk opportunity. Examples:
+• In 2019, Yahoo News reported that, as part of the Stuxnet operation, a mechanic allegedly plugged a USB 
+device either directly into the control systems or into the device of an engineer.160
+• Attackers posing as overnight janitors installed keyloggers on computers at Sumitomo Mitsui Bank in 
+London in an attempt to steal hundreds of millions of pounds.161
+Malicious Placement of Portable Devices
+A common and easy-to-execute strategy is to leave devices (most commonly USB flash drives, but also hard 
+drives, computer peripherals, and other devices) laying around the target facility (in the office, in the parking 
+lot, in the elevator). These devices could be marked in some way to give them credibility (the logo of the orga-
+nization, the name of an employee, some other label implying that it is related to the organization), though 
+they need not be marked. It is very common for people to find these devices and plug them into a computer as 
+a way of understanding whether they have something important on them or what should be done with them.
+Although awareness of the risks of plugging in an untrusted USB device is slowly increasing, so are the 
+capabilities of attackers. We already noted USB cables with hidden chips that provide advanced access, and 
+very few people are careful about which USB cable they use.162
+This attack vector is fairly easy, and it is likely to work unless there is a clear policy of not plugging in 
+untrusted devices, or (more reliably) devices in the system are configured to either not communicate with 
+(non-approved) external devices or to report when this happens. Examples: 
+• There are several examples of USB sticks or similar devices infecting U.S. nuclear power plants.163
+159 Privacy Rights Clearinghouse, undated.
+160 Kim Zetter and Huib Modderkolk, “Revealed: How a Secret Dutch Mole Aided the U.S.-Israeli Stuxnet Cyberattack on 
+Iran,” Yahoo News, September 2, 2019.
+161  Peter Warren and Michael Streeter, “Mission Impossible at the Sumitomo Bank,” The Register, April 13, 2005.
+162 Hak5, undated-a.
+163 See Section 3.4, “Malware Attacks to US Nuclear Power Plants,” in Bıçakcı, 2015.
+===== PAGE 71 =====
+Detailed List of Attack Vectors
+61
+• Agent.btz, the malware that infected the U.S. Department of Defense in 2008 and led to the creation of 
+U.S. Cyber Command, came from a USB device that was found in a parking lot on a base in the Middle 
+East.164
+• There are reported cases of “evil twin” attacks, in which an attacker accesses a victim’s device via a 
+fraudulent Wi-Fi network.165
+Physical Access to Devices in Other Locations
+If the premises are well secured, attackers could try to access organization devices in other locations. They 
+may break into an employee’s home, steal a laptop or connect something to it in a public space, ask an 
+employee to make an urgent call from their mobile device and install something on it, etc. 
+There are also more “advanced” ways of getting access to people’s devices, even if they do not leave them 
+unattended in public spaces. States often access people’s devices at the airport (often under the guise of a 
+security inspection), and capable actors more broadly (including states) will have the infrastructure in place 
+to access people’s devices when left in hotel rooms. 
+An even more sophisticated option is receiving permission to enter sensitive premises (including employee 
+homes) under false pretenses, including work relationships (such as cleaners, plumbers, etc., who are let into 
+the house) or other relationships (guests, one-night stands, etc.). It is worth noting that drive encryption is 
+useful in this context; however, even encrypted, locked, and sometimes turned-off devices might be vulner-
+able, depending on circumstances. Ways to overcome drive encryption include installing cameras in the 
+hotel room or home to collect a password and using that to decrypt a copied encrypted hard drive, or copying 
+(usually unencrypted) RAM memory. Examples:
+• Sidd Bikkannavar, a U.S. employee of NASA’s Jet Propulsion Laboratory, was detained and pressured 
+into allowing his NASA-issued phone to be searched by the U.S. Customs and Border Patrol after return-
+ing from a trip to Chile.166
+• News outlets reported that the contents of former Secretary of Commerce Carlos Gutierrez’s laptop were 
+believed to be copied during a state trip to China in late 2007.167
+Evasion of Physical Access Control Systems
+Many physical security systems critically rely on digital systems (e.g., cameras, alert systems, digital locks). If 
+necessary, these can be compromised or disabled through other means, including finding security vulnera-
+bilities. This vector partially overlaps with Running Unauthorized Code: It is a similar activity, only directed 
+toward a specific category of systems. Examples:
+• Researchers from cybersecurity firm F-Secure were able to exploit a flaw in digital lock company Assa 
+Abloy’s Vision system to create copies of hotel master keys.168
+164 Alexander Gostev, “Agent.btz: A Source of Inspiration?” Kaspersky SecureList, March 12, 2014.
+165 Kaspersky, “Evil Twin Attacks and How to Prevent Them,” webpage, undated-a.
+166 Loren Grush, “A US-Born NASA Scientist Was Detained at the Border Until He Unlocked His Phone,” The Verge, Febru-
+ary 12, 2017.
+167 “Did Chinese Hack Cabinet Secretary’s Laptop?” NBC News, May 29, 2008.
+168 Jenny Southan, “A Faked Master Key Gives Hackers Access to Millions of Hotel Rooms,” Wired, April 25, 2018.
+===== PAGE 72 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+62
+• A vulnerability in Onity hotel locks, revealed at Black Hat, allowed an attacker to break into dozens 
+of hotel rooms using a homemade device. Although the fix required installing new hardware in every 
+affected lock, Onity refused to pay for replacement circuit boards for months after the reveal; many 
+hotel locks may still be vulnerable.169
+• Security researchers used vulnerabilities in hotel keycards using older radio frequency identification 
+(RFID) technology to forge the keycards, demonstrating that millions of hotel rooms are vulnerable.170
+• A group of “hacktivists” gained access to hundreds of thousands of Verkada security cameras, giving 
+them access to live feeds, video archives, and in some cases internal network access to the affected com-
+panies. Although it was not done in this instance, such access could also be used to understand security 
+camera blind spots or even disable security cameras during a break in.171
+Penetration of Physical Hardware Security
+In high-security contexts, some devices will have physical hardware protections (e.g., HSMs, smartcards, 
+and other secure cryptoprocessors—see more details in Appendix B). In these cases, in addition to physically 
+reaching the device, an attacker would need to overcome physical hurdles to access information on it. This is 
+difficult but possible. Capable actors have a large toolset for gaining access, including drilling, electromag-
+netic probing, acid dissolvent, unusual clock signals, freezing, and timing/power attacks. It is an unfortunate 
+(and not very well-known) characteristic of digital hardware (including specialized security hardware) that it 
+will do many unexpected things when fuzzed effectively.
+This type of attack can be challenging, and probably only large organizations that perform physical 
+attacks at scale develop the capacity and expertise to do this. However, it is not beyond the capabilities of 
+skilled state actors. Examples:
+• Cold boot attacks, in which data remnants stored in RAM (like encryption keys) can be extracted 
+by freezing the physical RAM with liquid nitrogen and then rebooting the computer using specially 
+designed software172
+• Integrated circuit (IC) decapsulating, in which an attacker physically removes the IC cover, allowing the 
+chip to be reverse engineered or code to be copied173
+• Clock glitching and crowbar glitching, attacks that disrupt the device clock and voltage, respectively, 
+lead to erroneous behavior, such as skipped instructions.174
+• Laser fault injection is a method that fires a laser at a transistor during its operation, disrupting its 
+behavior and potentially allowing access to restricted files.175
+169 Andy Greenberg and Lisk Feng, “The Hotel Room Hacker,” Wired, August 2017.
+170  Unsaflok, homepage, undated.
+171 Chaim Gartenberg, “Security Startup Verkada Hack Exposes 150,000 Security Cameras in Tesla Factories, Jails, and 
+More,” The Verge, March 9, 2021.
+172 J. Alex Halderman, Seth D. Schoen, Nadia Heninger, William Clarkson, William Paul, Joseph A. Calandrino, Ariel J. Feld-
+man, Jacob Appelbaum, and Edward W. Felten, Lest We Remember: Cold Boot Attacks on Encryption Keys, Princeton Univer-
+sity Center for Information Technology Policy, 2008.
+173 Kyle Orland, “MAME Devs Are Cracking Open Arcade Chips to Get Around DRM,” Ars Technica, July 25, 2017.
+174  NewAE Technology, “Glitching,” webpage, undated. 
+175  Ledger Academy, “Episode 3—Laser Fault Attacks,” webpage, updated June 4, 2023.
+===== PAGE 73 =====
+Detailed List of Attack Vectors
+63
+Armed Break-In
+This vector is a variation on direct physical access, but with much more capable agents who are both better 
+trained in gaining access and have a broader toolset at their disposal—including drugging security personnel 
+and using violence if necessary. It may (aim to) be a covert operation or not. This approach is significantly 
+more costly than the simple direct physical access option.
+It is also a significantly higher risk: The malicious organization directing the operation will not want the 
+agents on the ground to be arrested, so things can escalate much more quickly. In addition, if the attack is 
+detected, it is easier to trace it to its source: The people on the ground who carry out the attack require signifi-
+cant training and resources, so they are often more clearly connected to the adversary. Example:
+• Attackers broke into a data facility in Chicago, incapacitated the guard, and stole thousands of dollars in 
+server equipment. This was the fourth time the facility was broken into in two years.176
+Military Takeover
+At the extreme end of physical attacks, an attacker might use military force to take over a facility. While this 
+option has costs (see below), it enables a wide range of effective tools, including overcoming physical barriers 
+much more easily or the ability to execute much more complex operations within the facility.
+This option is available only to state actors and exceptionally large criminal organizations. But for such 
+organizations, it is not too difficult, and they have people trained to attack much more challenging targets. 
+However, this option entails enormous cost and will likely provoke significant retaliation. Examples:
+• On the day of the 2021 Myanmar coup, the military directed armed soldiers to break into data centers 
+nationwide.177 Employees who resisted were held at gunpoint.
+• If specific frontier models gain strategic national security importance, one could start seeing foreign 
+military attacks on them as well, as has already occurred with a nuclear power plant in Ukraine.178
+Supply Chain Attacks
+Supply chain attacks involve intentionally undermining the security of supply chains, either surreptitiously 
+(e.g., exploiting the openness of open-source development, breaching the security of a supply chain supplier) 
+or through other types of influence (e.g., governments may require this by law or have secret agreements with 
+supplier companies). This category is similar to the Intentional Backdoors in Algorithms, Protocols, or Prod-
+ucts (in the Access Control System) subcategory above, though that category focuses on the cryptographic 
+or algorithmic undermining of access control systems, whereas this category focuses on gaining access to 
+systems and networks (usually for code execution).
+Supply chain attacks are not conducted directly against the organization or the code it has written but 
+against third-party suppliers that the organization utilizes. Even an organization that has perfectly secure 
+coding practices may be vulnerable to an immense variety of vulnerabilities based on the enormous infra-
+structure it relies on. 
+176  Dan Goodin, “Masked Thieves Storm into Chicago Colocation (Again!),” The Register, November 2, 2007.
+177 Fanny Potkin and Poppy McPherson, “Insight: How Myanmar’s Military Moved in on the Telecoms Sector to Spy on Citi-
+zens,” Reuters, May 18, 2021.
+178 Edith M. Lederer, “UN Nuclear Chief: Ukraine Nuclear Plant Is ‘Out of Control,’” Associated Press, August 3, 2022.
+===== PAGE 74 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+64
+The attack surface of supply chain attacks is vast. We highlight a few examples of what supply chain 
+attacks can target (and that require separate mitigation efforts).
+Services and Equipment the Organization Uses
+This includes computers, paraphernalia, GPUs and ML-specific hardware, electric wiring in the walls, USB 
+devices that might be connected, security keys, printers and office equipment, chip-embedded code (e.g., 
+Intel’s AMT vulnerability, Silent Bob Is Silent),179 operating systems, code repositories, Continuous Integra-
+tion and Continuous Deployment infrastructure, compiled artifact repositories, developer sandboxes, and 
+staging systems, monitoring and instrumentation, and other proximate systems that are directly involved 
+in building and maintaining research or deployed production models, ML infrastructure, documentation 
+software, chat software, workspace software (e.g., Slack), video conference software, and generally installed 
+apps (browsers, note apps, etc.). Unless very aggressive policies are put in place, the attack surface remains 
+immense. Examples:
+• Operation Rubicon, in which the CIA and German intelligence covertly purchased Swiss cypher 
+machine manufacturer CryptoAG, giving them access to classified information from dozens of coun-
+tries over many decades180
+• The SolarWinds hack, which effected a wide-ranging supply chain attack that, in turn, affected compa-
+nies including Microsoft, Intel, and Cisco—themselves companies that many AI organizations rely on 
+as suppliers of key hardware and software across many of their operations.181 It also affected many U.S. 
+government departments, including the Pentagon and CISA, highlighting the potential effectiveness of 
+a supply chain attack even against organizations that prioritize security.
+• The Target breach that exposed the financial information of 110 million customers used the chain’s 
+HVAC system to penetrate the network.182 Reportedly many HVAC systems have such vulnerabilities, 
+and experts in the national security community advise that low-tech infrastructure (beyond HVACs 
+specifically) is rife with such vulnerabilities.183 
+• China’s supply chain attacks on computer hardware allegedly provide access to the servers of top U.S. 
+companies and government suppliers.184
+• Hundreds of malwares by multiple attackers used code-signing keys stolen from Microsoft to attack 
+Windows computers directly or attack software suppliers as part of advanced supply chain attacks in 
+recent years.185
+179 Dan Goodin, “Intel Patches Remote Hijacking Vulnerability That Lurked in Chips for 7 Years,” Ars Technica, May 1, 2017.
+180 Melina Dobson, Jason Dymydiuk, and Sarah Mainwaring, “Operation Rubicon: The Most Successful Intelligence Heist of 
+the 20th Century,” Warwick Knowledge Center, undated. 
+181 Dina Temple-Raston, “A ‘Worst Nightmare’ Cyberattack: The Untold Story of the SolarWinds Hack,” All Things Consid-
+ered, NPR, April 16, 2021.
+182 “Top 7 Cybersecurity Threats: #3 Supply Chain Attacks,” MxD, October 11, 2022.
+183 Jaikumar Vijayan, “Target Attack Shows Danger of Remotely Accessible HVAC Systems,” Computer World, February 7, 
+2014.
+184 Micah Lee and Henrik Moltke, “Everybody Does It: The Messy Truth About Infiltrating Computer Supply Chains,” The 
+Intercept, January 24, 2019.
+185 Goodin, 2023d.
+===== PAGE 75 =====
+Detailed List of Attack Vectors
+65
+• Millions of servers inside data centers imperiled by firmware vulnerabilities were revealed in a breach 
+of hardware maker Gigabyte186
+• The ChaosDB attacks on the Microsoft cloud platform, Azure, allowed the remote takeover of client 
+accounts.187
+• In the recent Storm-0558 attack on Outlook, attackers got hold of a cryptographic key that allowed 
+them to create fake authentication tokens, which they used to access the accounts of dozens of organi-
+zations.188
+• The 2022 Okta breach (one of several) enabled the Lapsus$ group to access 366 companies through the 
+identity and access management provider.189 The breach of Okta itself was through a third-party vendor 
+with access to its systems.
+• Alleged efforts by China to utilize Huawei, ZTE, and other companies to infiltrate or disrupt critical 
+U.S. operations.190
+Code and Infrastructure Incorporated into the Codebase
+Some code and infrastructure are not developed by the organization; they are developed by third parties and 
+then incorporated into the organization’s codebase. These third-party components include code packages, 
+libraries, images, tooling, development infrastructure, and more. 
+Given the enormous reliance of the modern software world on open-source infrastructure, third-party 
+code comprises a very significant portion (and often the majority) of most organizations’ code. Examples:
+• According to Synopsys’s Open Source Security and Risk Analysis report,191 48 percent of open-source 
+codebases include at least one known high-risk vulnerability.
+• In 2024, it was discovered that a common Linux SSH utility included a malicious backdoor, unknow-
+ingly incorporated by an open-source project maintainer.192
+• Package managers are frequent targets of malicious packages. In 2022, a malicious package was discov-
+ered within PyPi that swapped the user’s cryptocurrency wallet address with the attacker’s address if 
+the former was ever copied onto the clipboard.193 In 2024, PyPi suspended account and project creation 
+briefly after being inundated with mass uploading of malicious packages using typosquatting.194
+186 Dan Goodin, “Firmware Vulnerabilities in Millions of Computers Could Give Hackers Superuser Status,” Ars Technica, 
+July 20, 2023c.
+187 Wiz, “ChaosDB,” webpage, undated. 
+188 Andy Greenberg, “How a Cloud Flaw Gave Chinese Spies a Key to Microsoft’s Kingdom,” Wired, July 12, 2023.
+189 Zack Whittaker, “Okta Says Hundreds of Companies Impacted by Security Breach,” TechCrunch, March 23, 2022.
+190 Katie Bo Lillis, “CNN Exclusive: FBI Investigation Determined Chinese-Made Huawei Equipment Could Disrupt US 
+Nuclear Arsenal Communications,” CNN, July 25, 2022.
+191 Synopsys, “[2023] Open Source Security and Risk Analysis Report,” webpage, undated.
+192 Andres Freund, “Backdoor in Upstream xz/liblzma Leading to SSH Server Compromise,” memorandum to OSS Security, 
+March 29, 2024. 
+193 Dan Goodin, “Latest Attack on PyPI Users Shows Crooks Are Only Getting Better,” Ars Technica, February 14, 2023b.
+194 Yehuda Gelb, Jossef Harush Kadouri, and Tzachi Zornshtain, “PyPi Is Under Attack: Project Creation and User Registra-
+tion Suspended,” Checkmarx, blog post, March 28, 2024.
+===== PAGE 76 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+66
+• In 2018, malicious code that harvested Bitcoins and wallet keys was added as a dependency of the widely 
+used event-streams package of NPM and was not discovered for nearly two months, resulting in it being 
+included in 8 million downloads.195
+• A flaw in Atlassian’s Jira software allowed attackers to access unused signup tokens, giving them access 
+to Jira Service Management instances.196 
+• The Log4Shell vulnerability existed in the ubiquitous Java logging framework Log4J for close to a decade 
+and was exploited by cybercriminals before it was disclosed.197 The vulnerability also remained exploit-
+able across many systems long after it was patched, and to this day, 11 percent of Java codebases remain 
+vulnerable to it.198
+Vendors with Access to Information
+A separate attack vector is vendors who have access to sensitive data or systems; if the vendors are compro-
+mised (even on a completely separate network), an organization’s data can be compromised. This includes 
+vendors with consistent and ubiquitous access to the organization’s data (e.g., GitHub, security tools that have 
+access to the code), as well as vendors used for specific use cases (e.g., IBM experts who help to configure 
+servers, FinOps experts who automatically manage cloud spending on the organization’s behalf, a security-
+managed service provider who helps to handle ongoing data loss prevention alerts). Examples:
+• Yahoo News reported that the Stuxnet attack involved setting up multiple front companies just to get a 
+single mechanic into Natanz to deliver a payload via USB and attacked five vendors as prerequisites for 
+the attack.199
+• OPM was breached by an APT based in China, affecting tens of millions of SF-86 records. Attackers 
+used a credential they had stolen from a subcontractor to gain access to OPM.200
+Human Intelligence
+Some attacks involve influencing people rather than influencing technological systems (though, as always, 
+the boundaries are fuzzy). Like other categories, human intelligence may be used as a component in a broader 
+attack (e.g., to gain access to the network, then continue to use other tools). 
+Despite being much less openly discussed than digital cyberattacks, human-based infiltrations occur at 
+large scales (and, obviously, predate the more modern and technical means of espionage). Regardless of the 
+specific interaction used to persuade or force an individual to cooperate, such attacks will often begin by 
+identifying individuals with access who are vulnerable or influential in some way. One common entry point 
+195 Danny Grander and Liran Tal, “A Post-Mortem of the Malicious Event-Stream Backdoor,” Snyk Blog, December 6, 2018.
+196 Ravie Lakshmanan, “Atlassian’s Jira Service Management Found Vulnerable to Critical Vulnerability,” Hacker News, Feb-
+ruary 3, 2023a.
+197 CISA, “Mitigating Log4Shell and Other Log4j-Related Vulnerabilities,” Advisory, Alert Code AA21-356A, updated Decem-
+ber 23, 2021b; Andreas Berger, “What is Log4Shell? The Log4j Vulnerability Explained (and What to Do About It),” Dyna-
+trace, blog post, updated June 1, 2023.
+198 Lily Hay Newman, “A Year Later, That Brutal Log4j Vulnerability Is Still Lurking,” Wired, December 10, 2022; Synopsys, 
+undated.
+199 Zetter and Modderkolk, 2019; Jon Fingas, “Stuxnet Worm Entered Iran’s Nuclear Facilities Through Hacked Suppliers,” 
+Engadget, November 13, 2014.
+200 Koerner, 2016.
+===== PAGE 77 =====
+Detailed List of Attack Vectors
+67
+is through professional relationships, with the attacker misrepresenting their identity and engaging in an 
+enticing business or academic proposition or relationship. Other times it includes engaging through positive 
+interactions with a member of the relevant gender (depending on the target). Both are well known to occur in 
+professional conferences, social and leisure venues frequented by target groups, and online. Details on some 
+common methodologies used by intelligence agencies and how to be more aware and protected against them 
+are described in a booklet published by the Defense Security Service and National Counterintelligence and 
+Security Center.201
+There is an important fact that makes all approaches described below both more feasible and less risky 
+than many people assume. People without experience in human intelligence often imagine that if an adver-
+sary wants an employee of some organization to assist in undermining their organization’s security, the 
+adversary needs to pay, threaten, or otherwise convince the employee to do so. This would make success 
+more challenging, because many employees may refuse to cooperate due to their loyalty to the organization. 
+It would also pose risk to the adversary because reporting such an incident would implicate them. 
+In practice, the adversary need not tell the employee who they are and can easily pretend to be any other 
+actor. They can also misrepresent their goals. This not only significantly reduces the risk to the adversary 
+but also enables them to tailor their identity and goals to the ideology of the employee. A story that aligns 
+with the employee’s own goals significantly improves the chances of success. If the employee believes that 
+their organization should be more transparent than it is, the story will amplify that element. If the employee 
+believes AI progress should be advancing more slowly, the adversary can craft a scheme that (allegedly) 
+achieves that goal. 
+It is also worth noting that while this category focuses on human intelligence and intentional insider 
+threats, a large portion of insider risk results from nonmalicious insiders. The threats that arise because of 
+mistakes, poor cyber hygiene, and so on are not described in this section but in other sections depending on 
+context—including under social engineering, exploitation of exposed credentials, incorrect configuration or 
+security policy implementation, and others.
+Here are several approaches.
+Bribes and Cooperation
+People can be paid or persuaded to take actions on behalf of an adversary. This could include getting them to 
+do something “as a favor” or simply cooperating with people who already have an agenda (e.g., disgruntled 
+employees seeking revenge, ideological employees serving a cause). This agenda or ideology can be nurtured 
+and encouraged by the adversary. Note that, in accordance with the principles described above, individuals 
+do not have to be bribed to (knowingly) do something that is wrong, nor do they need to perceive this as a 
+bribe. They can often be fooled into thinking that what they are doing is legitimate (e.g., “we’re paying you to 
+try out this great new demo product”). Examples:
+• Ana Montes was a Cuban spy within the U.S. intelligence community for well over a decade, recruited 
+based on her views against U.S. policy toward Central America.202
+• Robert Hanssen, “the most damaging spy in Bureau history,” claimed that his motivation was purely 
+financial (although those who knew him suggest additional motivators).203
+201 Defense Security Service and National Counterintelligence and Security Center, “Counterintelligence: Best Practices for 
+Cleared Industry,” undated.
+202 FBI, “Ana Montes: Cuban Spy,” webpage, undated-a.
+203 “What Made the American Turncoat Tick?” CNN, May 10, 2002.
+===== PAGE 78 =====
+Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models
+68
+• In 2023, two Navy sailors were arrested for transmitting sensitive military information to the People’s 
+Republic of China in exchange for bribes,204 one of the sailors pleaded.
+Extortion
+Instead of providing benefits, an adversary can threaten a person with physical harm, legal harm, financial 
+harm, and more. State actors might have substantial leverage (e.g., putting people in jail), but even fairly 
+noncapable actors can have significant leverage: Even minor criminals can find out where a person lives and 
+threaten to stab them. Leverage can also be applied to friends and family of the target. 
+Adversaries will often generate their own leverage for extortion—for example, convincing someone to 
+take some small illegitimate action (e.g., just copy this file) under the pretense this is not a big deal, then clar-
+ify that it was a huge deal and threaten to turn them in unless they continue to cooperate. This could range 
+from simple tactics, such as persuading a local criminal to offer someone $1,000 to do something, to more 
+extreme tactics, such as systematically arresting or kidnapping and torturing family members. The sever-
+ity of the tactic influences both the difficulty and the amount of risk such a strategy would entail. Example: 
+• Russia was accused of forcing Ukrainian intelligence officers to spy for Russia by threatening to kill 
+their families.205
+Candidate Placement
+In a more sophisticated variation, capable adversaries may employ and train people before they join the orga-
+nization and help them become strong candidates for sensitive roles. This is a much more costly (and less 
+opportunistic) methodology, but once deployed it can be much more effective in ensuring reliable and exten-
+sive access. Note that this does not require training people for the specific organization: Many organizations 
+filter candidates based on similar criteria, so only limited adjustments are needed per company. Thus, actors 
+who use this attack vector at scale (e.g., capable state actors) can draw on existing agents who were trained 
+long before the specific organization was set as the target. Examples:
+• Marcus Klingberg, deputy head of the Institute of Biological Research in Israel, who passed information 
+regarding Israeli chemical and biological weapons research to the Soviet Union206
+• Kim Philby, MI5 executive who was a Russian agent207
+• Hanjuan Jin, software engineer at Motorola Inc., accused of sending confidential materials to China.208
+Organizational Leverage Attacks
+At the more strategic or institutional level, the organization itself can be coerced or fooled into playing into 
+the adversary’s hand. An adversary can build financial or legal leverage over an organization—for example, 
+204 “2 Navy Sailors Arrested, Accused of Providing China with Information,” CBS News, updated August 3, 2023.
+205 Joe Barnes, “Russia Forces Ukrainians to Become Spies by Threatening to Kill Their Families,” The Telegraph, February 6, 
+2024.
+206 William Grimes, “Marcus Klingberg, Highest-Ranking Soviet Spy Caught in Israel, Dies at 97,” New York Times, Decem-
+ber 3, 2015.
+207 “Harold ‘Kim’ Philby and the Cambridge Three,” Nova Online, undated.
+208 FBI, Chicago Division, “Suburban Chicago Woman Sentenced to Four Years in Prison for Stealing Motorola Trade Secrets 
+Before Boarding Plane to China,” August 29, 2012.
+===== PAGE 79 =====
+Detailed List of Attack Vectors
+69
+through investments or grants that appear innocent initially but are then used to force the organization into 
+giving access. This can be done without the organization realizing that it is now compromised. For example, 
+an investor can promote a collaboration with a different institution that includes providing them legitimate 
+access (e.g., using their software). Example:
+• The U.S. Department of Justice accused Huawei of using its legitimate business with U.S. companies to 
+steal trade secrets.209
+Organizationally Approved Access
+Like organizational leverage attacks, these attacks can be implemented with the known cooperation of some 
+or all of the executive leaders of the organization. The organization can be paid to provide access to sensitive 
+materials, often covertly. Example:
+• Carnivore was a wiretap tool developed and used by the FBI to monitor internet usage during the late 
+1990s and early 2000s. Its use was permissible by court authorization.210
+209 U.S. Department of Justice, “Chinese Telecommunications Conglomerate Huawei and Subsidiaries Charged in Racketeer-
+ing Conspiracy and Conspiracy to Steal Trade Secrets,” press release, February 13, 2020.
+210 FBI, “Robert Hanssen,” webpage, undated-b.
+===== PAGE 80 =====
+
+===== PAGE 81 =====
+71
+APPENDIX B
