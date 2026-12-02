@@ -34,3 +34,5 @@ s274_contested.py
 s274_contested.json
 s274_phase3_wait.log
 DEC5_RUNBOOK.md
+# s283: validity dry-run artifacts (worksheet/summary regenerated per seed)
+validity/
