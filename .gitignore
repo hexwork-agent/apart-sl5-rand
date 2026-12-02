@@ -27,6 +27,7 @@ s271_gh_push.py
 # s280: ops/probe artifacts - local-only, never part of the submission
 s273_*.py
 s279_*.py
+s283_*.py
 s274_phase3.sh
 s274_window_chain.sh
 s274_contested.py

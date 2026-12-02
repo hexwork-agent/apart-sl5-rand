@@ -45,12 +45,18 @@ def jaccard(a, b):
 def load_cells(run_id):
     run_dir = os.path.join(OUT, run_id)
     man_path = os.path.join(run_dir, "manifest.json")
+    disk_models = sorted(d for d in os.listdir(run_dir)
+                         if os.path.isdir(os.path.join(run_dir, d)) and d != "metrics")
     if os.path.exists(man_path):
         man = json.load(open(man_path))
-        models = man["models"]
+        # s283 FIX: manifest["models"] is OVERWRITTEN by each pipeline run (last
+        # phase wins), so in a multi-phase MAIN run it can list only the last
+        # model (e.g. qwen) while earlier models' cells sit on disk. Take the
+        # union of manifest models and disk model dirs so no model is silently
+        # dropped from the report.
+        models = sorted(set(man.get("models", [])) | set(disk_models))
     else:
-        models = sorted(d for d in os.listdir(run_dir)
-                        if os.path.isdir(os.path.join(run_dir, d)) and d != "metrics")
+        models = disk_models
     cells = []
     oldest = None
     for model in models:

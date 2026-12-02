@@ -53,8 +53,11 @@ Notes: draft persists between sessions; confirmation email arrives with title + 
 ## Known risks
 - qwen throughput: if C cells drift slower (reasoning length), drop qwen C to a 30-control subset —
   cross-model agreement on A (coverage) is the core metric; C cross-check is secondary.
-- GPUStack node availability Dec 4-6: verify `curl /v1/models` on Dec 4 morning BEFORE starting;
-  if down, email sprints@apartresearch.com for extension info; pipeline is resumable.
+- GPUStack node availability Dec 4-6: check with `python3 s283_nodeprobe.py`
+  (s283: `curl /v1/models` 401s on this node even when HEALTHY — client-level
+  rejection, verified while the pipeline runs; the probe uses the pipeline's
+  own client/call class and is what node_ok() in the window chain uses). If
+  down, email sprints@apartresearch.com for extension info; pipeline is resumable.
 - max_tokens: keep >=500 (reasoning models return empty content below that); pipeline already escalates on empty content.
 
 ## s274 (2026-12-01): IN-WINDOW RE-RUN (supersedes the early-launch plan)
@@ -69,8 +72,8 @@ NEVER cited. The judged grid re-runs in-window:
 - s274_window_chain.sh (daemon, persist_on_release; log s274_window_chain.log):
   holds until Dec 4 00:10Z -> waits for pre-window chain fully done (marker + no live
   pipeline procs) -> mv out/MAIN out/MAIN_pre_window_<date> -> then per phase: node
-  health-wait (curl /v1/models, 30m retry) + up to 3 resume-safe attempts:
-  - P1: pipeline.py --run-id MAIN --models gpt-oss-120b --passes A,B,C --repeats 3 (tmo 24h)
+  health-wait (s283_nodeprobe.py, 30m retry; s283: NOT curl — see Known risks) + up to 3 resume-safe attempts:
+  - P1: pipeline.py --run-id MAIN --models gpt-oss-120b --passes A,B,C --repeats 3 (tmo 24h) [s283: node health-wait now via s283_nodeprobe.py, not curl]
   - select: python3 s274_contested.py (IN-WINDOW selection from in-window P1)
   - P2: pipeline.py --run-id MAIN --models qwen3.8-27b --passes A,C --repeats 1 (tmo 48h)
   - P3: pipeline.py --run-id MAIN --models qwen3.8-27b --passes B --repeats 1 --controls <10> (tmo 24h)
