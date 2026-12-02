@@ -29,19 +29,28 @@ def load_run(run_id):
     man_path = os.path.join(run_dir, "manifest.json")
     if os.path.exists(man_path):
         man = json.load(open(man_path))
-    else:  # pipeline still running: derive models from dirs
-        man = {"models": sorted(d for d in os.listdir(run_dir)
-                                if os.path.isdir(os.path.join(run_dir, d))
-                                and d != "metrics"),
-               "note": "manifest not yet written; models derived from dirs"}
+    else:
+        man = {"note": "manifest not yet written; models derived from dirs"}
+    # s279 fix: pipeline overwrites manifest.json per invocation of a shared
+    # run dir (each phase = separate pipeline run) — the model dirs on disk
+    # are the ground truth, so union manifest models with discovered dirs.
+    man_models = list(man.get("models", []))
+    for d in sorted(os.listdir(run_dir)):
+        if os.path.isdir(os.path.join(run_dir, d)) and d != "metrics" \
+                and d not in man_models:
+            man_models.append(d)
+    man["models"] = man_models
     cells = []  # (model, pass, rep, control_id, mappings)
     for model in man["models"]:
-        for fn in sorted(os.listdir(os.path.join(run_dir, model))):
+        mdir = os.path.join(run_dir, model)
+        if not os.path.isdir(mdir):
+            continue
+        for fn in sorted(os.listdir(mdir)):
             m = __import__("re").match(r"([A-C])(\d+)", fn)
             if not m:
                 continue
             pass_id, rep = m.group(1), int(m.group(2))
-            d = os.path.join(run_dir, model, fn)
+            d = os.path.join(mdir, fn)
             for cf in sorted(os.listdir(d)):
                 if not cf.endswith(".json"):
                     continue

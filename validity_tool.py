@@ -44,9 +44,9 @@ HI_CONF = 0.8  # "high-confidence" mapping cutoff for rate reporting
 
 CSV_FIELDS = ["row_id", "section", "model", "pass", "rep", "control_id",
               "vector_id", "mapping_type", "confidence", "control_span",
-              "vector_span", "score", "rationale", "control_text",
-              "vector_text", "verdict", "error_type", "missing_control",
-              "spurious_control", "note"]
+              "vector_span", "span_faithful", "score", "rationale",
+              "control_text", "vector_text", "verdict", "error_type",
+              "missing_control", "spurious_control", "note"]
 
 
 def load_sources():
@@ -63,17 +63,26 @@ def load_cells(run_id):
     run_dir = os.path.join(OUT, run_id)
     man_path = os.path.join(run_dir, "manifest.json")
     if os.path.exists(man_path):
-        models = json.load(open(man_path))["models"]
+        models = list(json.load(open(man_path)).get("models", []))
     else:
-        models = sorted(d for d in os.listdir(run_dir)
-                        if os.path.isdir(os.path.join(run_dir, d)) and d != "metrics")
+        models = []
+    # s279 fix: the pipeline OVERWRITES manifest.json on every invocation of a
+    # shared run dir, so the manifest only ever reflects the LAST phase. The
+    # model dirs on disk are the ground truth — union them in.
+    for d in sorted(os.listdir(run_dir)):
+        if os.path.isdir(os.path.join(run_dir, d)) and d != "metrics" \
+                and d not in models:
+            models.append(d)
     cells = []
     for model in models:
-        for fn in sorted(os.listdir(os.path.join(run_dir, model))):
+        mdir = os.path.join(run_dir, model)
+        if not os.path.isdir(mdir):
+            continue
+        for fn in sorted(os.listdir(mdir)):
             m = re.match(r"([A-C])(\d+)", fn)
             if not m:
                 continue
-            d = os.path.join(run_dir, model, fn)
+            d = os.path.join(mdir, fn)
             for cf in sorted(os.listdir(d)):
                 if not cf.endswith(".json"):
                     continue
@@ -112,31 +121,63 @@ def consensus_primary_secondary(models, cells, vby):
 
 
 def control_text(c):
-    return f"{c.get('name','')}: {c.get('nist_statement','')}".strip(": ")
+    """MUST mirror pipeline.control_text() exactly — this is the text the model
+    saw, so spans quoted from the SL5 guidance are legitimate evidence
+    (s279 fix: the old version omitted guidance and made guidance-derived
+    spans look fabricated to the grader)."""
+    parts = [f"Control {c['id']} — {c['name']} (family: {c.get('family','')})",
+             "", "Requirements text:"]
+    stmt = re.sub(r"\{\{\s*insert:\s*param,\s*(\w+)\s*\}\}", r"[\1]",
+                  c.get("nist_statement", ""))
+    parts.append(stmt)
+    if c.get("sl5_guidance"):
+        parts += ["", "SL5 supplemental guidance:", c["sl5_guidance"]]
+    return "\n".join(parts)
 
 
-def build_sample(models, cells, vby, cby, seed):
+def build_sample(models, cells, vby, cby, seed, rep_filter=None, min_conf=None):
+    """rep_filter: only this 1-based rep per (model, pass) — reps measure
+    consistency (metrics.py); the validity audit needs one representative rep.
+    min_conf: keep only mappings with confidence >= min_conf (default: all)."""
     rng = random.Random(seed)
     control_ids = sorted(cby)
     sampled = sorted(rng.sample(control_ids, min(5, len(control_ids))))
+
+    def sf_label(v):
+        return "-" if v is None else ("T" if v else "F")
 
     map_rows = []
     for model, pass_id, rep, cid, mappings, err in cells:
         if cid not in sampled or err:
             continue
+        if rep_filter is not None and rep != rep_filter:
+            continue
         for i, m in enumerate(mappings):
             vid = str(m.get("vector_id", "")).upper()
             v = vby.get(vid, {})
+            conf = m.get("confidence", "")
+            if min_conf is not None:
+                try:
+                    if float(conf) < min_conf:
+                        continue
+                except (TypeError, ValueError):
+                    continue
+            sf = m.get("span_faithful") or {}
+            rationale = m.get("rationale", "")
+            if m.get("critic_reason"):
+                rationale = (rationale + " | critic: " + str(m["critic_reason"])).strip()
             map_rows.append({
                 "row_id": f"m{model[:12]}_{pass_id}{rep}_{cid}_{vid}_{i}",
                 "section": "mapping", "model": model, "pass": pass_id, "rep": rep,
                 "control_id": cid, "vector_id": vid,
                 "mapping_type": m.get("mapping_type", ""),
-                "confidence": m.get("confidence", ""),
+                "confidence": conf,
                 "control_span": m.get("control_span", ""),
                 "vector_span": m.get("vector_span", ""),
+                "span_faithful": (f"ctrl={sf_label(sf.get('control'))} "
+                                  f"vec={sf_label(sf.get('vector'))}") if sf else "",
                 "score": m.get("score", ""),
-                "rationale": m.get("rationale", ""),
+                "rationale": rationale,
                 "control_text": control_text(cby[cid]),
                 "vector_text": v.get("name", "") + " | " + v.get("description", ""),
                 "verdict": "", "error_type": "", "missing_control": "",
@@ -158,6 +199,7 @@ def build_sample(models, cells, vby, cby, seed):
                 "control_span": "", "vector_span": "", "score": "",
                 "rationale": f"oc_sum={sum(v.get('oc_scores') or [0]*5)} rapid_change={v.get('oc_rapid_change', False)}",
                 "control_text": "", "vector_text": v.get("name", "") + " | " + v.get("description", ""),
+                "span_faithful": "",
                 "verdict": "", "error_type": "", "missing_control": "",
                 "spurious_control": "", "note": "",
             })
@@ -187,8 +229,9 @@ def write_worksheet(out_dir, run_id, seed, sampled, map_rows, cov_rows, vby, cby
         span = ""
         if r["control_span"] or r["vector_span"]:
             span = f" [spans: {r['control_span']!r} / {r['vector_span']!r}]"
+        sf = f" [span_faithful: {r['span_faithful']}]" if r.get("span_faithful") else ""
         lines.append(f"- **{r['row_id']}** (pass {r['pass']}{r['rep']}, {r['model']}) -> "
-                     f"{r['vector_id']} {r['mapping_type']} conf={r['confidence']}{span}")
+                     f"{r['vector_id']} {r['mapping_type']} conf={r['confidence']}{span}{sf}")
         lines.append(f"  vector: {r['vector_text']}")
         lines.append(f"  rationale: {r['rationale']}")
         lines.append(f"  verdict: ____  error_type: ____  note: ____")
@@ -248,6 +291,26 @@ def grade(out_dir, run_id, seed):
         perpass[p] = {"n": n, "ungrounded": u, "overreach": o,
                       "ungrounded_rate": rate(u, n), "overreach_rate": rate(o, n)}
     summary["per_pass"] = perpass
+    # mechanical span-faithfulness over the FULL grid (precomputed by the
+    # pipeline against the exact texts the model saw; independent of manual
+    # grading — this is the citation/instruction-adherence metric)
+    _, all_cells = load_cells(run_id)
+    faith = {}
+    for model, pass_id, rep, cid, mappings, err in all_cells:
+        if err:
+            continue
+        d = faith.setdefault(f"{model}|{pass_id}",
+                             {"rows": 0, "ctrl_T": 0, "ctrl_F": 0, "ctrl_na": 0,
+                              "vec_T": 0, "vec_F": 0, "vec_na": 0})
+        for m in mappings:
+            sf = m.get("span_faithful")
+            if not sf:
+                continue
+            d["rows"] += 1
+            for side in ("ctrl", "vec"):
+                val = sf.get("control" if side == "ctrl" else "vector")
+                d["%s_na" % side if val is None else "%s_%s" % (side, "T" if val else "F")] += 1
+    summary["span_faithfulness_full_grid"] = faith
     # coverage-level
     cgraded = [r for r in cov_rows if (r.get("verdict") or "").strip() in COV_VERDICTS]
     bymodel = {}
@@ -274,6 +337,10 @@ def main():
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", default=os.path.join(HERE, "validity"))
+    ap.add_argument("--rep", type=int, default=None,
+                    help="--sample: only this 1-based rep per (model, pass)")
+    ap.add_argument("--min-conf", type=float, default=None,
+                    help="--sample: only mappings with confidence >= this")
     args = ap.parse_args()
 
     if args.grade:
@@ -281,7 +348,8 @@ def main():
         return
     vectors, controls, vby, cby = load_sources()
     models, cells = load_cells(args.run_id)
-    sampled, map_rows, cov_rows = build_sample(models, cells, vby, cby, args.seed)
+    sampled, map_rows, cov_rows = build_sample(models, cells, vby, cby, args.seed,
+                                               rep_filter=args.rep, min_conf=args.min_conf)
     base = write_worksheet(args.out_dir, args.run_id, args.seed, sampled, map_rows, cov_rows, vby, cby)
     print(f"sampled controls: {sampled}")
     print(f"mapping rows: {len(map_rows)}  coverage rows: {len(cov_rows)}")

@@ -420,15 +420,40 @@ def main():
 
     run_dir = os.path.join(OUT, args.run_id)
     os.makedirs(run_dir, exist_ok=True)
+    now = time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime())
+    manifest_path = os.path.join(run_dir, "manifest.json")
+    prev = {}
+    if os.path.exists(manifest_path):
+        try:
+            prev = json.load(open(manifest_path))
+        except (json.JSONDecodeError, OSError):
+            prev = {}
+    # s279 fix: multiple phases share one run dir (P1 gpt-oss ABCx3, P2 qwen
+    # AC, P3 qwen Bx10). Previously each invocation OVERWROTE manifest.json,
+    # so it only reflected the last phase and downstream consumers
+    # (metrics/validity/consensus) silently dropped the other model. Merge.
+    models_union = list(args.models.split(","))
+    for m in prev.get("models", []):
+        if m not in models_union:
+            models_union.append(m)
+    passes_union = list(args.passes.split(","))
+    for p in prev.get("passes", []):
+        if p not in passes_union:
+            passes_union.append(p)
+    phases = list(prev.get("phases", []))
+    phases.append({"started": now, "models": args.models.split(","),
+                   "passes": args.passes.split(","), "repeats": args.repeats})
     manifest = {
-        "run_id": args.run_id, "started": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()),
-        "models": args.models.split(","), "passes": args.passes.split(","),
+        "run_id": args.run_id,
+        "started": prev.get("started", now), "last_phase_started": now,
+        "models": models_union, "passes": passes_union,
         "repeats": args.repeats, "smoke": args.smoke or None,
         "k": args.k, "temperature": args.temperature,
         "corpus": {"controls_file": cfile, "vectors_file": vfile},
         "endpoint": API, "embed_model": EMBED_MODEL,
         "note": ("SMOKE TEST — logistics validation only, results DISCARDED (preexisting)"
                  if args.smoke else "sprint-window experimental run"),
+        "phases": phases,
         "status": "running",
     }
 
